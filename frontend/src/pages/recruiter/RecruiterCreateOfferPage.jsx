@@ -28,6 +28,7 @@ import { applicationApi } from '../../api/applicationApi';
 import { useToast } from '../../context/ToastContext';
 import EditReportingManagerModal from '../../components/recruiter/EditReportingManagerModal';
 import DiscardDraftConfirmModal from '../../components/recruiter/DiscardDraftConfirmModal';
+import SendOfferConfirmModal from '../../components/recruiter/SendOfferConfirmModal';
 
 export const DEFAULT_OFFER_TEMPLATE = `Dear {candidate_name},
 
@@ -80,6 +81,7 @@ export default function RecruiterCreateOfferPage() {
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
   const [managerModalOpen, setManagerModalOpen] = useState(false);
   const [discardModalOpen, setDiscardModalOpen] = useState(false);
+  const [sendConfirmModalOpen, setSendConfirmModalOpen] = useState(false);
   const [lastSavedTime, setLastSavedTime] = useState(null);
 
   const handleSaveReportingManager = ({ name, title }) => {
@@ -304,6 +306,18 @@ export default function RecruiterCreateOfferPage() {
     }
   };
 
+  const handleRequestSendOffer = () => {
+    if (!salary || parseInt(salary, 10) <= 0) {
+      showToast('Please enter a valid base salary.', 'error');
+      return;
+    }
+    if (!startDate) {
+      showToast('Please select a proposed start date.', 'error');
+      return;
+    }
+    setSendConfirmModalOpen(true);
+  };
+
   const handleSendOffer = async () => {
     if (!salary || parseInt(salary, 10) <= 0) {
       showToast('Please enter a valid base salary.', 'error');
@@ -345,6 +359,7 @@ export default function RecruiterCreateOfferPage() {
       }
 
       await offerApi.sendOffer(targetOfferId);
+      setSendConfirmModalOpen(false);
       showToast('Formal offer dispatched to candidate!', 'success');
       navigate(`/recruiter/applications/${applicationId}`);
     } catch (err) {
@@ -1075,7 +1090,7 @@ export default function RecruiterCreateOfferPage() {
             <button
               type="button"
               disabled={sending}
-              onClick={handleSendOffer}
+              onClick={handleRequestSendOffer}
               className="px-5 py-2 rounded-xl bg-[#0058be] hover:bg-[#004ca5] text-white text-xs font-bold transition-all shadow-sm hover:shadow flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
               <Send className="w-4 h-4" />
@@ -1158,6 +1173,23 @@ export default function RecruiterCreateOfferPage() {
         onConfirm={handleConfirmDiscard}
         candidateName={cand.full_name || 'Candidate'}
         applicationId={applicationId}
+      />
+
+      {/* Send Formal Offer Confirmation Modal */}
+      <SendOfferConfirmModal
+        isOpen={sendConfirmModalOpen}
+        onClose={() => setSendConfirmModalOpen(false)}
+        onConfirm={handleSendOffer}
+        loading={sending}
+        candidateName={candidateName}
+        candidateEmail={cand.email || ''}
+        jobTitle={jobTitle}
+        companyName={companyName}
+        salaryFormatted={simulatedSalaryFormatted}
+        startDateFormatted={formatSimulatedDate(startDate, 'To be determined')}
+        expirationDateFormatted={expirationDate ? formatSimulatedDate(expirationDate, '') : ''}
+        workArrangementLabel={workArrangementLabels[workArrangement] || workArrangement}
+        employmentTypeLabel={employmentType ? employmentType.replace(/_/g, ' ') : ''}
       />
     </div>
   );
