@@ -82,7 +82,7 @@ export default function BrowseJobsPage() {
     try {
       const params = {
         page,
-        page_size: 9,
+        page_size: 6,
         sort: sortBy,
       };
       if (keyword.trim()) params.q = keyword.trim();
@@ -520,13 +520,15 @@ export default function BrowseJobsPage() {
           </div>
 
           {/* Pagination */}
-          {totalCount > 9 && (
-            <div className="pt-4 flex justify-center">
+          {totalCount > 6 && (
+            <div className="bg-white rounded-2xl border border-[#e0e3e5] overflow-hidden shadow-xs">
               <Pagination
                 currentPage={currentPage}
-                totalCount={totalCount}
-                pageSize={9}
+                totalPages={Math.ceil(totalCount / 6) || 1}
+                totalItems={totalCount}
+                pageSize={6}
                 onPageChange={(p) => fetchJobs(p)}
+                itemName="jobs"
               />
             </div>
           )}

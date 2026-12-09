@@ -25,6 +25,7 @@ import {
   Eye,
 } from 'lucide-react';
 import RecruiterLayout from '../../layouts/RecruiterLayout';
+import Pagination from '../../components/common/Pagination';
 import interviewApi from '../../api/interviewApi';
 import jobApi from '../../api/jobApi';
 import { useToast } from '../../context/ToastContext';
@@ -53,6 +54,11 @@ export default function RecruiterInterviewsDashboardPage() {
   // Filters State
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 6;
+
+  const totalPages = Math.ceil(interviews.length / pageSize) || 1;
+  const paginatedInterviews = interviews.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const [jobFilter, setJobFilter] = useState('');
   const [jobsList, setJobsList] = useState([]);
 
@@ -90,6 +96,7 @@ export default function RecruiterInterviewsDashboardPage() {
 
       const res = await interviewApi.getRecruiterInterviews(params);
       setInterviews(res.data?.interviews || []);
+      setCurrentPage(1);
     } catch {
       showToast('Failed to load interviews.', 'error');
     } finally {
@@ -405,7 +412,7 @@ export default function RecruiterInterviewsDashboardPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 text-xs text-gray-700">
-                  {interviews.map((interview) => {
+                  {paginatedInterviews.map((interview) => {
                     const dt = new Date(interview.scheduled_at);
                     const formattedDate = dt.toLocaleDateString('en-US', {
                       month: 'short',
@@ -571,6 +578,19 @@ export default function RecruiterInterviewsDashboardPage() {
                 </tbody>
               </table>
             </div>
+            {interviews.length > pageSize && (
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                totalItems={interviews.length}
+                pageSize={pageSize}
+                onPageChange={(p) => {
+                  setCurrentPage(p);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                itemName="interviews"
+              />
+            )}
           </div>
         ) : (
           /* =========================================================================

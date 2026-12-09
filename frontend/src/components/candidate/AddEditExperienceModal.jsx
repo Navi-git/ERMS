@@ -16,6 +16,7 @@ export default function AddEditExperienceModal({ initialData, onClose, onSave })
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -23,16 +24,37 @@ export default function AddEditExperienceModal({ initialData, onClose, onSave })
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
     }));
+    if (fieldErrors[name]) {
+      setFieldErrors((prev) => ({ ...prev, [name]: '' }));
+    }
+    if (name === 'is_current' && checked && fieldErrors.end_date) {
+      setFieldErrors((prev) => ({ ...prev, end_date: '' }));
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setSaving(true);
     setError(null);
+
+    const nextErrors = {};
+    if (!formData.job_title.trim()) nextErrors.job_title = 'Job title is required.';
+    if (!formData.company_name.trim()) nextErrors.company_name = 'Company name is required.';
+    if (!formData.start_date) nextErrors.start_date = 'Start date is required.';
+    if (!formData.is_current && formData.start_date && formData.end_date && formData.end_date < formData.start_date) {
+      nextErrors.end_date = 'End date cannot be prior to start date.';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+
+    setFieldErrors({});
+    setSaving(true);
 
     const payload = {
       ...formData,
-      end_date: formData.is_current ? null : formData.end_date,
+      end_date: formData.is_current ? null : formData.end_date || null,
     };
 
     try {
@@ -148,9 +170,14 @@ export default function AddEditExperienceModal({ initialData, onClose, onSave })
                 name="start_date"
                 value={formData.start_date}
                 onChange={handleChange}
-                className="w-full px-3 py-2 border border-[#c3c7cb] rounded-lg focus:outline-none focus:border-[#0058be] text-xs text-[#191c1e]"
+                className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-[#0058be] text-xs text-[#191c1e] ${
+                  fieldErrors.start_date ? 'border-[#ba1a1a]' : 'border-[#c3c7cb]'
+                }`}
                 required
               />
+              {fieldErrors.start_date && (
+                <p className="mt-1 text-[11px] font-medium text-[#ba1a1a]">{fieldErrors.start_date}</p>
+              )}
             </div>
             <div>
               <label className="block font-semibold text-[#191c1e] mb-1">End Date</label>
@@ -160,8 +187,13 @@ export default function AddEditExperienceModal({ initialData, onClose, onSave })
                 value={formData.end_date}
                 onChange={handleChange}
                 disabled={formData.is_current}
-                className="w-full px-3 py-2 border border-[#c3c7cb] rounded-lg focus:outline-none focus:border-[#0058be] text-xs text-[#191c1e] disabled:bg-slate-100 disabled:text-slate-400"
+                className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-[#0058be] text-xs text-[#191c1e] disabled:bg-slate-100 disabled:text-slate-400 ${
+                  fieldErrors.end_date ? 'border-[#ba1a1a]' : 'border-[#c3c7cb]'
+                }`}
               />
+              {fieldErrors.end_date && (
+                <p className="mt-1 text-[11px] font-medium text-[#ba1a1a]">{fieldErrors.end_date}</p>
+              )}
             </div>
           </div>
 

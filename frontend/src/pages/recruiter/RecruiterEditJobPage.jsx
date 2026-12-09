@@ -12,6 +12,8 @@ import {
   Send,
   Loader2,
   Sparkles,
+  AlertCircle,
+  X,
 } from 'lucide-react';
 import RecruiterLayout from '../../layouts/RecruiterLayout';
 import AddCustomBenefitModal from '../../components/recruiter/AddCustomBenefitModal';
@@ -20,6 +22,7 @@ import jobApi from '../../api/jobApi';
 import masterDataApi from '../../api/masterDataApi';
 import { useToast } from '../../context/ToastContext';
 import { getCurrencySymbol } from '../../utils/currency';
+import { parseApiError } from '../../utils/apiError';
 import MarkdownEditor from '../../components/common/MarkdownEditor';
 
 export default function RecruiterEditJobPage() {
@@ -71,6 +74,8 @@ export default function RecruiterEditJobPage() {
   // Submitting
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
 
   useEffect(() => {
     async function initData() {
@@ -151,6 +156,64 @@ export default function RecruiterEditJobPage() {
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
     }));
+    if (fieldErrors[name]) {
+      setFieldErrors((prev) => ({ ...prev, [name]: '' }));
+    }
+  };
+
+  const validateJobForm = (forPublish = false) => {
+    const errors = {};
+    if (!formData.job_title.trim()) {
+      errors.job_title = 'Job title is required.';
+    }
+    const minSal = formData.salary_min !== '' ? Number(formData.salary_min) : null;
+    const maxSal = formData.salary_max !== '' ? Number(formData.salary_max) : null;
+    if (minSal !== null && minSal < 0) {
+      errors.salary_min = 'Minimum salary cannot be negative.';
+    }
+    if (maxSal !== null && maxSal < 0) {
+      errors.salary_max = 'Maximum salary cannot be negative.';
+    }
+    if (minSal !== null && maxSal !== null && maxSal < minSal) {
+      errors.salary_max = 'Maximum salary cannot be less than minimum salary.';
+    }
+
+    if (forPublish) {
+      if (!formData.job_category_id) errors.job_category_id = 'Job category is required.';
+      if (!formData.department_id) errors.department_id = 'Department is required.';
+      if (!formData.experience_level_id) errors.experience_level_id = 'Experience level is required.';
+      if (!formData.employment_type) errors.employment_type = 'Employment type is required.';
+      if (!formData.work_mode_id) errors.work_mode_id = 'Work mode is required.';
+      if (!formData.location.trim()) errors.location = 'Location is required.';
+      if (!formData.job_description.trim()) errors.job_description = 'Job description is required.';
+      if (minSal === null) errors.salary_min = 'Minimum salary is required to publish.';
+      if (maxSal === null) errors.salary_max = 'Maximum salary is required to publish.';
+      if (!formData.application_deadline) {
+        errors.application_deadline = 'Application deadline is required to publish.';
+      } else {
+        const deadline = new Date(`${formData.application_deadline}T23:59:59`);
+        if (isNaN(deadline.getTime()) || deadline <= new Date()) {
+          errors.application_deadline = 'Application deadline must be in the future.';
+        }
+      }
+      if (!selectedSkills.some((s) => s.is_required !== false)) {
+        errors.skills = 'At least 1 required skill is needed to publish.';
+      }
+      if (!pipelineStages.some((st) => st.is_active !== false)) {
+        errors.stages = 'At least 1 active hiring stage is needed to publish.';
+      }
+    }
+
+    setFieldErrors(errors);
+    const list = Object.values(errors);
+    if (list.length > 0) {
+      const summary = list.length === 1 ? list[0] : `${list[0]} (+${list.length - 1} more)`;
+      setSubmitError({ message: summary, fieldErrors: list });
+      showToast(summary, 'error');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return false;
+    }
+    return true;
   };
 
   const handleAddSkill = (skill) => {
@@ -246,6 +309,8 @@ export default function RecruiterEditJobPage() {
   };
 
   const handleSaveChanges = async () => {
+    setSubmitError(null);
+    if (!validateJobForm(false)) return;
     setSaving(true);
     try {
       const payload = preparePayload();
@@ -256,14 +321,18 @@ export default function RecruiterEditJobPage() {
       showToast('Job updated successfully!', 'success');
       navigate('/recruiter/jobs');
     } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to update job.';
-      showToast(msg, 'error');
+      const parsed = parseApiError(err, 'Failed to update job.');
+      setSubmitError(parsed);
+      showToast(parsed.message, 'error');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setSaving(false);
     }
   };
 
   const handlePublishFromDraft = async () => {
+    setSubmitError(null);
+    if (!validateJobForm(true)) return;
     setPublishing(true);
     try {
       const payload = preparePayload();
@@ -275,8 +344,10 @@ export default function RecruiterEditJobPage() {
       showToast('Job successfully published and live!', 'success');
       navigate('/recruiter/jobs');
     } catch (err) {
-      const msg = err.response?.data?.message || 'Cannot publish job. Please complete required fields.';
-      showToast(msg, 'error');
+      const parsed = parseApiError(err, 'Cannot publish job. Please complete required fields.');
+      setSubmitError(parsed);
+      showToast(parsed.message, 'error');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setPublishing(false);
     }
@@ -348,6 +419,33 @@ export default function RecruiterEditJobPage() {
           </div>
         </div>
 
+        {/* Backend Error Banner */}
+        {submitError && (
+          <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 flex items-start justify-between gap-3 shadow-2xs">
+            <div className="flex items-start gap-2.5 text-xs">
+              <AlertCircle className="w-4 h-4 text-[#ba1a1a] shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-bold text-[#ba1a1a]">{submitError.message}</p>
+                {submitError.fieldErrors?.length > 1 && (
+                  <ul className="list-disc pl-4 space-y-0.5 text-rose-800">
+                    {submitError.fieldErrors.map((errText, idx) => (
+                      <li key={idx}>{errText}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSubmitError(null)}
+              aria-label="Dismiss error"
+              className="p-1 rounded-lg text-rose-600 hover:bg-rose-100 cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
         {/* Form Body */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
@@ -369,9 +467,14 @@ export default function RecruiterEditJobPage() {
                   name="job_title"
                   value={formData.job_title}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#c1c7ce] bg-white text-sm text-[#191c1e] focus:outline-hidden focus:border-[#0058be]"
+                  className={`w-full px-4 py-2.5 rounded-xl border bg-white text-sm text-[#191c1e] focus:outline-hidden focus:border-[#0058be] ${
+                    fieldErrors.job_title ? 'border-[#ba1a1a]' : 'border-[#c1c7ce]'
+                  }`}
                   required
                 />
+                {fieldErrors.job_title && (
+                  <p className="mt-1 text-[11px] font-medium text-[#ba1a1a]">{fieldErrors.job_title}</p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -673,8 +776,13 @@ export default function RecruiterEditJobPage() {
                     value={formData.salary_min}
                     onChange={handleChange}
                     placeholder="e.g. 600000"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#c1c7ce] bg-white text-sm text-[#191c1e] focus:outline-hidden focus:border-[#0058be]"
+                    className={`w-full px-3.5 py-2.5 rounded-xl border bg-white text-sm text-[#191c1e] focus:outline-hidden focus:border-[#0058be] ${
+                      fieldErrors.salary_min ? 'border-[#ba1a1a]' : 'border-[#c1c7ce]'
+                    }`}
                   />
+                  {fieldErrors.salary_min && (
+                    <p className="mt-1 text-[11px] font-medium text-[#ba1a1a]">{fieldErrors.salary_min}</p>
+                  )}
                 </div>
 
                 <div>
@@ -687,8 +795,13 @@ export default function RecruiterEditJobPage() {
                     value={formData.salary_max}
                     onChange={handleChange}
                     placeholder="e.g. 1200000"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#c1c7ce] bg-white text-sm text-[#191c1e] focus:outline-hidden focus:border-[#0058be]"
+                    className={`w-full px-3.5 py-2.5 rounded-xl border bg-white text-sm text-[#191c1e] focus:outline-hidden focus:border-[#0058be] ${
+                      fieldErrors.salary_max ? 'border-[#ba1a1a]' : 'border-[#c1c7ce]'
+                    }`}
                   />
+                  {fieldErrors.salary_max && (
+                    <p className="mt-1 text-[11px] font-medium text-[#ba1a1a]">{fieldErrors.salary_max}</p>
+                  )}
                 </div>
 
                 <div>
@@ -802,8 +915,15 @@ export default function RecruiterEditJobPage() {
                     name="application_deadline"
                     value={formData.application_deadline}
                     onChange={handleChange}
-                    className="w-full px-3 py-2 rounded-xl border border-[#c1c7ce] bg-white text-xs text-[#191c1e]"
+                    className={`w-full px-3 py-2 rounded-xl border bg-white text-xs text-[#191c1e] ${
+                      fieldErrors.application_deadline ? 'border-[#ba1a1a]' : 'border-[#c1c7ce]'
+                    }`}
                   />
+                  {fieldErrors.application_deadline && (
+                    <p className="mt-1 text-[11px] font-medium text-[#ba1a1a]">
+                      {fieldErrors.application_deadline}
+                    </p>
+                  )}
                 </div>
               </div>
 

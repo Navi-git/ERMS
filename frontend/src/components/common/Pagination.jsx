@@ -13,13 +13,16 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
  */
 export default function Pagination({
   currentPage = 1,
-  totalPages = 1,
-  totalItems = 0,
+  totalPages: totalPagesProp,
+  totalItems: totalItemsProp,
+  totalCount,
   pageSize = 10,
   onPageChange,
   itemName = 'items',
 }) {
+  const totalItems = totalItemsProp ?? totalCount ?? 0;
   if (totalItems === 0) return null;
+  const totalPages = totalPagesProp ?? (Math.ceil(totalItems / pageSize) || 1);
 
   const startItem = (currentPage - 1) * pageSize + 1;
   const endItem = Math.min(currentPage * pageSize, totalItems);

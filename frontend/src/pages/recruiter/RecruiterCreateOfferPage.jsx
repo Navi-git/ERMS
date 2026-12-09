@@ -83,6 +83,7 @@ export default function RecruiterCreateOfferPage() {
   const [discardModalOpen, setDiscardModalOpen] = useState(false);
   const [sendConfirmModalOpen, setSendConfirmModalOpen] = useState(false);
   const [lastSavedTime, setLastSavedTime] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const handleSaveReportingManager = ({ name, title }) => {
     setReportingManagerName(name);
@@ -306,27 +307,38 @@ export default function RecruiterCreateOfferPage() {
     }
   };
 
-  const handleRequestSendOffer = () => {
+  const validateOfferFields = () => {
+    const errors = {};
     if (!salary || parseInt(salary, 10) <= 0) {
-      showToast('Please enter a valid base salary.', 'error');
-      return;
+      errors.salary = 'Please enter a valid base salary greater than 0.';
     }
     if (!startDate) {
-      showToast('Please select a proposed start date.', 'error');
-      return;
+      errors.startDate = 'Please select a proposed start date.';
     }
+    if (!expirationDate) {
+      errors.expirationDate = 'Offer expiration date is required.';
+    } else {
+      const todayStr = new Date().toISOString().split('T')[0];
+      if (expirationDate < todayStr) {
+        errors.expirationDate = 'Offer expiration deadline must be today or in the future.';
+      }
+    }
+    setFieldErrors(errors);
+    const first = Object.values(errors)[0];
+    if (first) {
+      showToast(first, 'error');
+      return false;
+    }
+    return true;
+  };
+
+  const handleRequestSendOffer = () => {
+    if (!validateOfferFields()) return;
     setSendConfirmModalOpen(true);
   };
 
   const handleSendOffer = async () => {
-    if (!salary || parseInt(salary, 10) <= 0) {
-      showToast('Please enter a valid base salary.', 'error');
-      return;
-    }
-    if (!startDate) {
-      showToast('Please select a proposed start date.', 'error');
-      return;
-    }
+    if (!validateOfferFields()) return;
 
     try {
       setSending(true);
@@ -552,12 +564,18 @@ export default function RecruiterCreateOfferPage() {
                     <input
                       type="number"
                       value={salary}
-                      onChange={(e) => setSalary(e.target.value)}
+                      onChange={(e) => {
+                        setSalary(e.target.value);
+                        if (fieldErrors.salary) setFieldErrors((prev) => ({ ...prev, salary: '' }));
+                      }}
                       placeholder="165000"
                       className="w-full px-3 py-2 text-sm font-bold text-slate-900 outline-none"
                     />
                     <span className="px-3 py-2 text-xs font-medium text-slate-400 self-center">/ year</span>
                   </div>
+                  {fieldErrors.salary && (
+                    <p className="mt-1 text-[11px] font-medium text-[#ba1a1a]">{fieldErrors.salary}</p>
+                  )}
                   <p className="text-[10px] text-slate-500 mt-1">Standard approved band: $150k - $175k</p>
                 </div>
 
@@ -722,10 +740,18 @@ export default function RecruiterCreateOfferPage() {
                     <input
                       type="date"
                       value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 bg-white focus:border-[#0058be] outline-none"
+                      onChange={(e) => {
+                        setStartDate(e.target.value);
+                        if (fieldErrors.startDate) setFieldErrors((prev) => ({ ...prev, startDate: '' }));
+                      }}
+                      className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-bold text-slate-800 bg-white focus:border-[#0058be] outline-none ${
+                        fieldErrors.startDate ? 'border-[#ba1a1a]' : 'border-slate-300'
+                      }`}
                     />
                   </div>
+                  {fieldErrors.startDate && (
+                    <p className="mt-1 text-[11px] font-medium text-[#ba1a1a]">{fieldErrors.startDate}</p>
+                  )}
                   <p className="text-[10px] text-slate-500 mt-1">Earliest cohort induction: Q4 Onboarding Track</p>
                 </div>
 
@@ -739,9 +765,19 @@ export default function RecruiterCreateOfferPage() {
                   <input
                     type="date"
                     value={expirationDate}
-                    onChange={(e) => setExpirationDate(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 bg-white focus:border-[#0058be] outline-none"
+                    onChange={(e) => {
+                      setExpirationDate(e.target.value);
+                      if (fieldErrors.expirationDate) {
+                        setFieldErrors((prev) => ({ ...prev, expirationDate: '' }));
+                      }
+                    }}
+                    className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-bold text-slate-800 bg-white focus:border-[#0058be] outline-none ${
+                      fieldErrors.expirationDate ? 'border-[#ba1a1a]' : 'border-slate-300'
+                    }`}
                   />
+                  {fieldErrors.expirationDate && (
+                    <p className="mt-1 text-[11px] font-medium text-[#ba1a1a]">{fieldErrors.expirationDate}</p>
+                  )}
                   <p className="text-[10px] text-slate-500 mt-1">Closes at 11:59 PM EST</p>
                 </div>
               </div>

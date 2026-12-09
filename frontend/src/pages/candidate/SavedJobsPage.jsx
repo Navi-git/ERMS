@@ -40,7 +40,7 @@ export default function SavedJobsPage() {
     try {
       const params = {
         page,
-        page_size: 9,
+        page_size: 6,
         sort: sortBy,
       };
       if (searchQuery.trim()) params.q = searchQuery.trim();
@@ -278,13 +278,15 @@ export default function SavedJobsPage() {
         )}
 
         {/* Pagination */}
-        {totalCount > 9 && (
-          <div className="pt-4 flex justify-center">
+        {totalCount > 6 && (
+          <div className="bg-white rounded-2xl border border-[#e0e3e5] overflow-hidden shadow-xs">
             <Pagination
               currentPage={currentPage}
-              totalCount={totalCount}
-              pageSize={9}
+              totalPages={Math.ceil(totalCount / 6) || 1}
+              totalItems={totalCount}
+              pageSize={6}
               onPageChange={(p) => fetchSavedJobs(p)}
+              itemName="saved jobs"
             />
           </div>
         )}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useChat } from '../../context/ChatContext';
@@ -98,11 +98,31 @@ export default function ChatContainer({ isRecruiter = false }) {
     sendMessage({ content: templateText });
   };
 
+  const filteredConversations = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return conversations;
+    return conversations.filter((conv) => {
+      const other = conv.other_participant || {};
+      const ctx = conv.application_context || {};
+      const lastMsg = conv.last_message || {};
+      return [
+        other.full_name,
+        other.email,
+        other.headline,
+        ctx.job_title,
+        ctx.company_name,
+        lastMsg.content,
+      ]
+        .filter(Boolean)
+        .some((field) => String(field).toLowerCase().includes(q));
+    });
+  }, [conversations, searchQuery]);
+
   return (
     <div className="flex-1 flex flex-row h-[calc(100vh-4rem)] max-h-[calc(100vh-4rem)] overflow-hidden bg-white border border-[#e0e3e5] rounded-2xl shadow-sm relative m-4 md:m-6">
       {/* 1. Left Conversation List */}
       <ConversationList
-        conversations={conversations}
+        conversations={filteredConversations}
         activeConversationId={activeConversation?.id}
         onSelectConversation={handleSelectConv}
         searchQuery={searchQuery}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, Filter, MessageSquare, CheckCheck, Check } from 'lucide-react';
+import { Search, MessageSquare, CheckCheck, Check, X } from 'lucide-react';
 
 function formatChatTime(dateString) {
   if (!dateString) return '';
@@ -51,9 +51,19 @@ export default function ConversationList({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search conversations..."
-            className="w-full pl-9 pr-4 py-2 bg-[#f2f4f6] hover:bg-[#ebedef] focus:bg-white text-xs text-[#191c1e] rounded-xl border border-transparent focus:border-[#0058be] focus:outline-none transition-all placeholder:text-[#71787e]"
+            placeholder={isRecruiter ? 'Search candidates or jobs...' : 'Search conversations...'}
+            className="w-full pl-9 pr-8 py-2 bg-[#f2f4f6] hover:bg-[#ebedef] focus:bg-white text-xs text-[#191c1e] rounded-xl border border-transparent focus:border-[#0058be] focus:outline-none transition-all placeholder:text-[#71787e]"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => onSearchChange('')}
+              aria-label="Clear conversation search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-[#71787e] hover:text-[#191c1e] hover:bg-slate-200/70 transition-colors cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -66,12 +76,25 @@ export default function ConversationList({
             <div className="w-12 h-12 rounded-full bg-blue-50 text-[#0058be] flex items-center justify-center mx-auto">
               <MessageSquare className="w-6 h-6" />
             </div>
-            <p className="text-sm font-bold text-[#191c1e]">No messages yet</p>
+            <p className="text-sm font-bold text-[#191c1e]">
+              {searchQuery ? 'No matching conversations' : 'No messages yet'}
+            </p>
             <p className="text-xs text-[#71787e]">
-              {isRecruiter
+              {searchQuery
+                ? `No conversations found matching "${searchQuery}".`
+                : isRecruiter
                 ? 'Initiate conversations from applicant profiles.'
                 : 'Recruiters reviewing your applications will reach out here.'}
             </p>
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => onSearchChange('')}
+                className="mt-1 px-3 py-1.5 rounded-lg bg-[#f2f4f6] hover:bg-[#e5e8eb] text-xs font-semibold text-[#191c1e] transition-colors cursor-pointer"
+              >
+                Clear search
+              </button>
+            )}
           </div>
         ) : (
           conversations.map((conv) => {

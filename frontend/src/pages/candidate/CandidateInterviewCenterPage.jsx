@@ -19,6 +19,7 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import CandidateLayout from '../../layouts/CandidateLayout';
+import Pagination from '../../components/common/Pagination';
 import interviewApi from '../../api/interviewApi';
 import { useToast } from '../../context/ToastContext';
 import CandidateRescheduleModal from '../../components/interviews/CandidateRescheduleModal';
@@ -35,6 +36,8 @@ export default function CandidateInterviewCenterPage() {
   // Tab: 'upcoming' | 'past' | 'cancelled'
   const [activeTab, setActiveTab] = useState('upcoming');
   const [typeFilter, setTypeFilter] = useState('all');
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 6;
 
   // Modals
   const [selectedInterview, setSelectedInterview] = useState(null);
@@ -42,8 +45,12 @@ export default function CandidateInterviewCenterPage() {
   const [rescheduleModalOpen, setRescheduleModalOpen] = useState(false);
 
   useEffect(() => {
+    setCurrentPage(1);
     fetchCandidateInterviews();
   }, [activeTab, typeFilter]);
+
+  const totalPages = Math.ceil(interviews.length / pageSize) || 1;
+  const paginatedInterviews = interviews.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const fetchCandidateInterviews = async () => {
     try {
@@ -277,8 +284,9 @@ export default function CandidateInterviewCenterPage() {
             </p>
           </div>
         ) : (
+          <>
           <div className="space-y-4">
-            {interviews.map((interview) => {
+            {paginatedInterviews.map((interview) => {
               const dt = new Date(interview.scheduled_at);
               const formattedDate = dt.toLocaleDateString('en-US', {
                 weekday: 'short',
@@ -478,6 +486,22 @@ export default function CandidateInterviewCenterPage() {
               );
             })}
           </div>
+          {interviews.length > pageSize && (
+            <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-2xs">
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                totalItems={interviews.length}
+                pageSize={pageSize}
+                onPageChange={(p) => {
+                  setCurrentPage(p);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                itemName="interviews"
+              />
+            </div>
+          )}
+          </>
         )}
 
         {/* Modals */}

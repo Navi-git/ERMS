@@ -31,6 +31,7 @@ import {
 import RecruiterLayout from '../../layouts/RecruiterLayout';
 import applicationApi from '../../api/applicationApi';
 import interviewApi from '../../api/interviewApi';
+import offerApi from '../../api/offerApi';
 import RecruiterResumeViewerModal from '../../components/recruiter/RecruiterResumeViewerModal';
 import RejectionReasonModal from '../../components/recruiter/RejectionReasonModal';
 import { useToast } from '../../context/ToastContext';
@@ -52,6 +53,7 @@ export default function RecruiterApplicationDetailPage() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('experience'); // 'experience' | 'education' | 'materials' | 'feedback'
   const [appInterviews, setAppInterviews] = useState([]);
+  const [offer, setOffer] = useState(null);
 
   // Modals
   const [resumeModalOpen, setResumeModalOpen] = useState(false);
@@ -64,7 +66,17 @@ export default function RecruiterApplicationDetailPage() {
   useEffect(() => {
     fetchApplicationDossier();
     fetchAppInterviews();
+    fetchApplicationOffer();
   }, [id]);
+
+  const fetchApplicationOffer = async () => {
+    try {
+      const res = await offerApi.getRecruiterApplicationOffer(id);
+      setOffer(res.data?.offer || null);
+    } catch {
+      // Non-fatal
+    }
+  };
 
   const fetchAppInterviews = async () => {
     try {
@@ -246,8 +258,13 @@ export default function RecruiterApplicationDetailPage() {
                 <span>Schedule Interview</span>
               </button>
 
-              {/* Offer Button */}
-              {['offer_sent', 'accepted'].includes(application.application_status) ? (
+              {/* Offer Button / Status Badge */}
+              {application.application_status === 'declined' || offer?.status === 'declined' ? (
+                <span className="px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-[#ba1a1a] text-xs font-bold flex items-center gap-2 shadow-xs">
+                  <XCircle className="w-4 h-4 text-[#ba1a1a]" />
+                  <span>Offer Rejected</span>
+                </span>
+              ) : ['offer_sent', 'accepted'].includes(application.application_status) ? (
                 <button
                   type="button"
                   onClick={() => navigate(`/recruiter/applications/${id}/create-offer`)}
@@ -258,7 +275,7 @@ export default function RecruiterApplicationDetailPage() {
                     {application.application_status === 'accepted' ? 'Offer Accepted' : 'Offer Extended'}
                   </span>
                 </button>
-              ) : !['rejected', 'withdrawn', 'accepted'].includes(application.application_status) ? (
+              ) : !['rejected', 'withdrawn', 'accepted', 'declined'].includes(application.application_status) ? (
                 <button
                   type="button"
                   onClick={() => navigate(`/recruiter/applications/${id}/create-offer`)}
@@ -399,9 +416,15 @@ export default function RecruiterApplicationDetailPage() {
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#71787e]">
                 Application Pipeline Stage
               </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-blue-50 text-[#0058be] border border-blue-200">
-                Current Status: {application.application_status}
-              </span>
+              {application.application_status === 'declined' || offer?.status === 'declined' ? (
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-rose-50 text-[#ba1a1a] border border-rose-200">
+                  Current Status: Offer Rejected
+                </span>
+              ) : (
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-blue-50 text-[#0058be] border border-blue-200">
+                  Current Status: {application.application_status?.replace('_', ' ')}
+                </span>
+              )}
             </div>
 
             <div
@@ -474,6 +497,43 @@ export default function RecruiterApplicationDetailPage() {
             </div>
           </div>
         </div>
+
+        {/* Offer Rejected Banner */}
+        {(application.application_status === 'declined' || offer?.status === 'declined') && (
+          <div className="p-5 rounded-2xl bg-rose-50/90 border border-rose-200 text-rose-950 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-[#ba1a1a] border border-rose-200 uppercase tracking-wider">
+                  <XCircle className="w-3.5 h-3.5" />
+                  Offer Rejected
+                </span>
+                {offer?.declined_at && (
+                  <span className="text-[11px] font-medium text-rose-700">
+                    Declined on {new Date(offer.declined_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-rose-900 font-medium">
+                {candidate.full_name || 'The candidate'} declined the formal offer
+                {offer?.decline_reason ? ` — Reason: ${offer.decline_reason}` : '.'}
+              </p>
+              {offer?.candidate_feedback && (
+                <p className="text-xs text-rose-800/90 italic">
+                  &ldquo;{offer.candidate_feedback}&rdquo;
+                </p>
+              )}
+            </div>
+            {offer?.id && (
+              <button
+                type="button"
+                onClick={() => navigate(`/recruiter/applications/${id}/create-offer`)}
+                className="px-4 py-2 rounded-xl border border-rose-300 bg-white hover:bg-rose-50 text-[#ba1a1a] text-xs font-bold transition-colors shrink-0 cursor-pointer"
+              >
+                View Offer Details
+              </button>
+            )}
+          </div>
+        )}
 
         {/* 2 Columns: Candidate Deep Dossier & Screening Intelligence */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

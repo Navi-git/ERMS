@@ -36,7 +36,7 @@ export default function RecruiterNotificationsPage() {
   const loadNotifications = useCallback(async (page = 1, tab = activeTab, isSilent = false) => {
     try {
       if (!isSilent) setLoading(true);
-      const params = { page, page_size: 10 };
+      const params = { page, page_size: 8 };
       if (tab === 'unread') {
         params.unread = true;
       } else if (tab !== 'all') {
@@ -47,7 +47,7 @@ export default function RecruiterNotificationsPage() {
       const data = response.data;
       setNotifications(data?.results || []);
       setTotalCount(data?.count || 0);
-      setTotalPages(Math.ceil((data?.count || 0) / 10) || 1);
+      setTotalPages(Math.ceil((data?.count || 0) / 8) || 1);
     } catch (err) {
       if (!isSilent) showToast('Failed to load notifications', 'error');
     } finally {

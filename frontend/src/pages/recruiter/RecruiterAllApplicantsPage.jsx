@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import {
   Users2,
   Search,
@@ -16,16 +16,19 @@ import {
   TrendingUp,
   AlertCircle,
   Loader2,
+  X,
 } from 'lucide-react';
 import RecruiterLayout from '../../layouts/RecruiterLayout';
 import applicationApi from '../../api/applicationApi';
 import jobApi from '../../api/jobApi';
 import RejectionReasonModal from '../../components/recruiter/RejectionReasonModal';
+import Pagination from '../../components/common/Pagination';
 import { useToast } from '../../context/ToastContext';
 import { resolvePhotoUrl } from '../../utils/imageUrl';
 
 export default function RecruiterAllApplicantsPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { showToast } = useToast();
 
   const [applicants, setApplicants] = useState([]);
@@ -36,53 +39,93 @@ export default function RecruiterAllApplicantsPage() {
   });
   const [loading, setLoading] = useState(true);
   const [jobsList, setJobsList] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 8;
 
   // Filters
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedJobId, setSelectedJobId] = useState('');
-  const [selectedStatus, setSelectedStatus] = useState('all');
-  const [minScore, setMinScore] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('search') || '');
+  const [debouncedSearch, setDebouncedSearch] = useState(() => searchParams.get('search') || '');
+  const [selectedJobId, setSelectedJobId] = useState(() => searchParams.get('job_id') || '');
+  const [selectedStatus, setSelectedStatus] = useState(() => searchParams.get('status') || 'all');
+  const [minScore, setMinScore] = useState(() => searchParams.get('min_score') || '');
+  const requestSeqRef = useRef(0);
 
   // Rejection modal
   const [rejectionModalOpen, setRejectionModalOpen] = useState(false);
   const [selectedAppForReject, setSelectedAppForReject] = useState(null);
 
   useEffect(() => {
+    const urlSearch = searchParams.get('search') || '';
+    if (urlSearch && urlSearch !== searchQuery) {
+      setSearchQuery(urlSearch);
+      setDebouncedSearch(urlSearch);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
     fetchJobsFilterList();
   }, []);
 
   useEffect(() => {
+    setCurrentPage(1);
     fetchApplicants();
-  }, [selectedJobId, selectedStatus, minScore, searchQuery]);
+  }, [selectedJobId, selectedStatus, minScore, debouncedSearch]);
+
+  const totalPages = Math.ceil(applicants.length / pageSize) || 1;
+  const paginatedApplicants = applicants.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const fetchJobsFilterList = async () => {
     try {
       const res = await jobApi.getRecruiterJobs({ limit: 100 });
-      setJobsList(res.data.results || []);
+      setJobsList(res.data?.results || []);
     } catch {
       // Ignore background error
     }
   };
 
   const fetchApplicants = async () => {
+    const seq = ++requestSeqRef.current;
     setLoading(true);
     try {
       const params = {};
-      if (searchQuery.trim()) params.search = searchQuery.trim();
+      if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
       if (selectedJobId) params.job_id = selectedJobId;
       if (selectedStatus && selectedStatus !== 'all') params.status = selectedStatus;
       if (minScore) params.min_score = minScore;
 
       const res = await applicationApi.getRecruiterApplications(params);
-      setApplicants(res.data.results || []);
-      if (res.data.metrics) {
+      if (seq !== requestSeqRef.current) return;
+      setApplicants(res.data?.results || []);
+      if (res.data?.metrics) {
         setMetrics(res.data.metrics);
       }
-    } catch {
-      // Ignore background load error
+    } catch (err) {
+      if (seq !== requestSeqRef.current) return;
+      showToast(err.response?.data?.message || 'Failed to load applicants.', 'error');
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
+  };
+
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() || selectedJobId || (selectedStatus && selectedStatus !== 'all') || minScore
+  );
+
+  const handleClearFilters = () => {
+    setSearchQuery('');
+    setDebouncedSearch('');
+    setSelectedJobId('');
+    setSelectedStatus('all');
+    setMinScore('');
   };
 
   const handleConfirmReject = async (reason) => {
@@ -112,6 +155,8 @@ export default function RecruiterAllApplicantsPage() {
         return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Offer Sent</span>;
       case 'accepted':
         return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Hired</span>;
+      case 'declined':
+        return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-[#ba1a1a] border border-rose-200">Offer Rejected</span>;
       case 'rejected':
         return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-[#ba1a1a] border border-rose-200">Rejected</span>;
       case 'withdrawn':
@@ -267,11 +312,12 @@ export default function RecruiterAllApplicantsPage() {
                 <option value="interview_scheduled">Interviewing</option>
                 <option value="offer_sent">Offer Sent</option>
                 <option value="accepted">Hired</option>
+                <option value="declined">Offer Rejected</option>
                 <option value="rejected">Rejected</option>
               </select>
             </div>
 
-            {/* Minimum ATS Match Score */}
+              {/* Minimum ATS Match Score */}
             <div>
               <select
                 value={minScore}
@@ -285,6 +331,22 @@ export default function RecruiterAllApplicantsPage() {
               </select>
             </div>
           </div>
+
+          {hasActiveFilters && (
+            <div className="flex items-center justify-between pt-1">
+              <span className="text-[11px] text-[#71787e]">
+                Showing {applicants.length} matching applicant{applicants.length === 1 ? '' : 's'}
+              </span>
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0058be] hover:text-[#004ca5] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Clear all filters</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Master Applicants Table (Figma Page 6) */}
@@ -316,7 +378,7 @@ export default function RecruiterAllApplicantsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f1f4f6]">
-                  {applicants.map((app) => (
+                  {paginatedApplicants.map((app) => (
                     <tr
                       key={app.id}
                       onClick={() => navigate(`/recruiter/applications/${app.id}`)}
@@ -417,6 +479,19 @@ export default function RecruiterAllApplicantsPage() {
                 </tbody>
               </table>
             </div>
+            {applicants.length > pageSize && (
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                totalItems={applicants.length}
+                pageSize={pageSize}
+                onPageChange={(p) => {
+                  setCurrentPage(p);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                itemName="applicants"
+              />
+            )}
           </div>
         )}
       </div>
