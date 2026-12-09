@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -23,9 +23,14 @@ import {
   Clock,
   AlertTriangle,
   Search,
+  X,
+  Loader2,
+  FileText,
 } from 'lucide-react';
 import authApi from '../api/authApi';
 import companyApi from '../api/companyApi';
+import applicationApi from '../api/applicationApi';
+import jobApi from '../api/jobApi';
 import { logout } from '../store/slices/authSlice';
 import { resolvePhotoUrl } from '../utils/imageUrl';
 import NotificationDropdown from '../components/common/NotificationDropdown';
@@ -40,6 +45,68 @@ export default function RecruiterLayout({ children }) {
 
   const [company, setCompany] = useState(null);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+
+  // Header Global Search State
+  const [headerQuery, setHeaderQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [searchResults, setSearchResults] = useState({ candidates: [], jobs: [], drafts: [] });
+  const searchContainerRef = useRef(null);
+  const searchSeqRef = useRef(0);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target)) {
+        setSearchOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    const q = headerQuery.trim();
+    if (!q) {
+      setSearchResults({ candidates: [], jobs: [], drafts: [] });
+      setSearching(false);
+      return;
+    }
+
+    const seq = ++searchSeqRef.current;
+    setSearching(true);
+    const timer = setTimeout(async () => {
+      try {
+        const [appsRes, jobsRes] = await Promise.all([
+          applicationApi.getRecruiterApplications({ search: q }).catch(() => ({ data: { results: [] } })),
+          jobApi.getRecruiterJobs({ q, limit: 10 }).catch(() => ({ data: { results: [] } })),
+        ]);
+        if (seq !== searchSeqRef.current) return;
+
+        const candidates = (appsRes.data?.results || []).slice(0, 4);
+        const allJobs = jobsRes.data?.results || [];
+        const drafts = allJobs.filter((j) => j.job_status === 'DRAFT' || j.job_status === 'draft').slice(0, 3);
+        const jobs = allJobs.filter((j) => j.job_status !== 'DRAFT' && j.job_status !== 'draft').slice(0, 4);
+
+        setSearchResults({ candidates, jobs, drafts });
+      } finally {
+        if (seq === searchSeqRef.current) {
+          setSearching(false);
+        }
+      }
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [headerQuery]);
+
+  const handleHeaderSearchSubmit = (e) => {
+    e.preventDefault();
+    const q = headerQuery.trim();
+    if (!q) return;
+    setSearchOpen(false);
+    if (isVerified) {
+      navigate(`/recruiter/applicants?search=${encodeURIComponent(q)}`);
+    }
+  };
 
   useEffect(() => {
     async function loadCompanyStatus() {
@@ -223,15 +290,169 @@ export default function RecruiterLayout({ children }) {
       <div className="flex-1 flex flex-col pl-64 min-w-0">
         {/* Topbar matching Figma Screen 2 */}
         <header className="h-16 px-8 bg-white border-b border-slate-200/80 flex items-center justify-between sticky top-0 z-20">
-          <div className="flex-1 max-w-md">
-            <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+          <div className="flex-1 max-w-md relative" ref={searchContainerRef}>
+            <form onSubmit={handleHeaderSearchSubmit} className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
+                value={headerQuery}
+                onFocus={() => setSearchOpen(true)}
+                onChange={(e) => {
+                  setHeaderQuery(e.target.value);
+                  setSearchOpen(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setSearchOpen(false);
+                }}
                 placeholder="Search candidates, jobs, drafts..."
-                className="w-full pl-9 pr-4 py-1.5 text-xs bg-slate-100/70 border border-transparent rounded-lg focus:outline-none focus:bg-white focus:border-blue-600 text-slate-900 transition-all"
+                className="w-full pl-9 pr-8 py-1.5 text-xs bg-slate-100/70 border border-transparent rounded-lg focus:outline-none focus:bg-white focus:border-blue-600 text-slate-900 transition-all"
               />
-            </div>
+              {headerQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHeaderQuery('');
+                    setSearchResults({ candidates: [], jobs: [], drafts: [] });
+                  }}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </form>
+
+            {searchOpen && headerQuery.trim() && (
+              <div className="absolute left-0 right-0 mt-1.5 bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden z-50 max-h-96 overflow-y-auto">
+                {searching ? (
+                  <div className="p-4 flex items-center justify-center gap-2 text-xs text-slate-500">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#0058be]" />
+                    <span>Searching...</span>
+                  </div>
+                ) : searchResults.candidates.length === 0 &&
+                  searchResults.jobs.length === 0 &&
+                  searchResults.drafts.length === 0 ? (
+                  <div className="p-4 text-center text-xs text-slate-500">
+                    No candidates, jobs, or drafts found for &ldquo;{headerQuery.trim()}&rdquo;.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-100">
+                    {searchResults.candidates.length > 0 && (
+                      <div className="p-2">
+                        <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Candidates
+                        </div>
+                        {searchResults.candidates.map((app) => (
+                          <button
+                            key={`cand-${app.id}`}
+                            type="button"
+                            onClick={() => {
+                              setSearchOpen(false);
+                              navigate(`/recruiter/applications/${app.id}`);
+                            }}
+                            className="w-full px-2.5 py-2 rounded-lg hover:bg-slate-50 flex items-center justify-between gap-2 text-left cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <Users2 className="w-4 h-4 text-[#0058be] shrink-0" />
+                              <div className="min-w-0">
+                                <p className="text-xs font-semibold text-slate-900 truncate">
+                                  {app.candidate?.full_name || 'Candidate'}
+                                </p>
+                                <p className="text-[11px] text-slate-500 truncate">
+                                  {app.job?.job_title || app.candidate?.email}
+                                </p>
+                              </div>
+                            </div>
+                            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-blue-50 text-[#0058be] shrink-0">
+                              {app.application_status?.replace('_', ' ')}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {searchResults.jobs.length > 0 && (
+                      <div className="p-2">
+                        <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Jobs
+                        </div>
+                        {searchResults.jobs.map((job) => (
+                          <button
+                            key={`job-${job.id}`}
+                            type="button"
+                            onClick={() => {
+                              setSearchOpen(false);
+                              navigate(`/recruiter/jobs/${job.id}/overview`);
+                            }}
+                            className="w-full px-2.5 py-2 rounded-lg hover:bg-slate-50 flex items-center justify-between gap-2 text-left cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <Briefcase className="w-4 h-4 text-emerald-600 shrink-0" />
+                              <div className="min-w-0">
+                                <p className="text-xs font-semibold text-slate-900 truncate">
+                                  {job.job_title}
+                                </p>
+                                <p className="text-[11px] text-slate-500 truncate">
+                                  {job.department_name || job.category_name || 'Job Posting'}
+                                </p>
+                              </div>
+                            </div>
+                            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 shrink-0">
+                              {job.job_status}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {searchResults.drafts.length > 0 && (
+                      <div className="p-2">
+                        <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Drafts
+                        </div>
+                        {searchResults.drafts.map((job) => (
+                          <button
+                            key={`draft-${job.id}`}
+                            type="button"
+                            onClick={() => {
+                              setSearchOpen(false);
+                              navigate(`/recruiter/jobs/${job.id}/edit`);
+                            }}
+                            className="w-full px-2.5 py-2 rounded-lg hover:bg-slate-50 flex items-center justify-between gap-2 text-left cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <FileText className="w-4 h-4 text-amber-600 shrink-0" />
+                              <div className="min-w-0">
+                                <p className="text-xs font-semibold text-slate-900 truncate">
+                                  {job.job_title}
+                                </p>
+                                <p className="text-[11px] text-slate-500 truncate">
+                                  Draft • {job.completion_score ?? 0}% complete
+                                </p>
+                              </div>
+                            </div>
+                            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 shrink-0">
+                              Draft
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {isVerified && (
+                      <button
+                        type="button"
+                        onClick={handleHeaderSearchSubmit}
+                        className="w-full px-4 py-2.5 text-left text-xs font-bold text-[#0058be] hover:bg-blue-50/60 flex items-center justify-between cursor-pointer"
+                      >
+                        <span>View all applicants matching &ldquo;{headerQuery.trim()}&rdquo;</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-4">

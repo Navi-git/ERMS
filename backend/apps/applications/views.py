@@ -1,4 +1,6 @@
 from django.db import models
+from django.db.models import Value
+from django.db.models.functions import Concat
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.views import APIView
@@ -262,11 +264,20 @@ class RecruiterApplicationListView(APIView):
                 qs = qs.filter(application_status=status_filter)
 
         if search_query:
-            qs = qs.filter(
+            qs = qs.annotate(
+                candidate_full_name=Concat(
+                    "candidate__user__first_name",
+                    Value(" "),
+                    "candidate__user__last_name",
+                )
+            ).filter(
                 models.Q(candidate__user__first_name__icontains=search_query)
                 | models.Q(candidate__user__last_name__icontains=search_query)
+                | models.Q(candidate_full_name__icontains=search_query)
                 | models.Q(candidate__user__email__icontains=search_query)
+                | models.Q(candidate__headline__icontains=search_query)
                 | models.Q(job__job_title__icontains=search_query)
+                | models.Q(job__department__value__icontains=search_query)
             )
 
         items = list(qs)
@@ -277,9 +288,12 @@ class RecruiterApplicationListView(APIView):
                 threshold = int(min_score)
                 filtered = []
                 for app in items:
-                    match_res = AtsMatchService.calculate_match(app)
-                    if match_res["match_percentage"] >= threshold:
-                        filtered.append(app)
+                    try:
+                        match_res = AtsMatchService.calculate_match(app)
+                        if (match_res.get("match_percentage") or 0) >= threshold:
+                            filtered.append(app)
+                    except Exception:
+                        continue
                 items = filtered
             except ValueError:
                 pass

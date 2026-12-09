@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import {
   Users2,
   Search,
@@ -16,6 +16,7 @@ import {
   TrendingUp,
   AlertCircle,
   Loader2,
+  X,
 } from 'lucide-react';
 import RecruiterLayout from '../../layouts/RecruiterLayout';
 import applicationApi from '../../api/applicationApi';
@@ -26,6 +27,7 @@ import { resolvePhotoUrl } from '../../utils/imageUrl';
 
 export default function RecruiterAllApplicantsPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { showToast } = useToast();
 
   const [applicants, setApplicants] = useState([]);
@@ -38,14 +40,31 @@ export default function RecruiterAllApplicantsPage() {
   const [jobsList, setJobsList] = useState([]);
 
   // Filters
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedJobId, setSelectedJobId] = useState('');
-  const [selectedStatus, setSelectedStatus] = useState('all');
-  const [minScore, setMinScore] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('search') || '');
+  const [debouncedSearch, setDebouncedSearch] = useState(() => searchParams.get('search') || '');
+  const [selectedJobId, setSelectedJobId] = useState(() => searchParams.get('job_id') || '');
+  const [selectedStatus, setSelectedStatus] = useState(() => searchParams.get('status') || 'all');
+  const [minScore, setMinScore] = useState(() => searchParams.get('min_score') || '');
+  const requestSeqRef = useRef(0);
 
   // Rejection modal
   const [rejectionModalOpen, setRejectionModalOpen] = useState(false);
   const [selectedAppForReject, setSelectedAppForReject] = useState(null);
+
+  useEffect(() => {
+    const urlSearch = searchParams.get('search') || '';
+    if (urlSearch && urlSearch !== searchQuery) {
+      setSearchQuery(urlSearch);
+      setDebouncedSearch(urlSearch);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   useEffect(() => {
     fetchJobsFilterList();
@@ -53,36 +72,53 @@ export default function RecruiterAllApplicantsPage() {
 
   useEffect(() => {
     fetchApplicants();
-  }, [selectedJobId, selectedStatus, minScore, searchQuery]);
+  }, [selectedJobId, selectedStatus, minScore, debouncedSearch]);
 
   const fetchJobsFilterList = async () => {
     try {
       const res = await jobApi.getRecruiterJobs({ limit: 100 });
-      setJobsList(res.data.results || []);
+      setJobsList(res.data?.results || []);
     } catch {
       // Ignore background error
     }
   };
 
   const fetchApplicants = async () => {
+    const seq = ++requestSeqRef.current;
     setLoading(true);
     try {
       const params = {};
-      if (searchQuery.trim()) params.search = searchQuery.trim();
+      if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
       if (selectedJobId) params.job_id = selectedJobId;
       if (selectedStatus && selectedStatus !== 'all') params.status = selectedStatus;
       if (minScore) params.min_score = minScore;
 
       const res = await applicationApi.getRecruiterApplications(params);
-      setApplicants(res.data.results || []);
-      if (res.data.metrics) {
+      if (seq !== requestSeqRef.current) return;
+      setApplicants(res.data?.results || []);
+      if (res.data?.metrics) {
         setMetrics(res.data.metrics);
       }
-    } catch {
-      // Ignore background load error
+    } catch (err) {
+      if (seq !== requestSeqRef.current) return;
+      showToast(err.response?.data?.message || 'Failed to load applicants.', 'error');
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
+  };
+
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() || selectedJobId || (selectedStatus && selectedStatus !== 'all') || minScore
+  );
+
+  const handleClearFilters = () => {
+    setSearchQuery('');
+    setDebouncedSearch('');
+    setSelectedJobId('');
+    setSelectedStatus('all');
+    setMinScore('');
   };
 
   const handleConfirmReject = async (reason) => {
@@ -274,7 +310,7 @@ export default function RecruiterAllApplicantsPage() {
               </select>
             </div>
 
-            {/* Minimum ATS Match Score */}
+              {/* Minimum ATS Match Score */}
             <div>
               <select
                 value={minScore}
@@ -288,6 +324,22 @@ export default function RecruiterAllApplicantsPage() {
               </select>
             </div>
           </div>
+
+          {hasActiveFilters && (
+            <div className="flex items-center justify-between pt-1">
+              <span className="text-[11px] text-[#71787e]">
+                Showing {applicants.length} matching applicant{applicants.length === 1 ? '' : 's'}
+              </span>
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0058be] hover:text-[#004ca5] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Clear all filters</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Master Applicants Table (Figma Page 6) */}
