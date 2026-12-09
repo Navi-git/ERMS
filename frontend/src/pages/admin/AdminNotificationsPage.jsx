@@ -42,7 +42,7 @@ export default function AdminNotificationsPage() {
   const loadBroadcastData = useCallback(async (page = 1, isSilent = false) => {
     try {
       if (!isSilent) setLoading(true);
-      const response = await notificationApi.getAdminBroadcasts({ page, page_size: 10 });
+      const response = await notificationApi.getAdminBroadcasts({ page, page_size: 8 });
       const data = response.data;
       const incoming = data?.results || [];
       const seen = new Set();
@@ -59,7 +59,7 @@ export default function AdminNotificationsPage() {
         setMetrics(data.metrics);
       }
       setTotalCount(data?.count || 0);
-      setTotalPages(Math.ceil((data?.count || 0) / 10) || 1);
+      setTotalPages(Math.ceil((data?.count || 0) / 8) || 1);
     } catch (err) {
       if (!isSilent) showToast('Failed to load admin broadcasts', 'error');
     } finally {

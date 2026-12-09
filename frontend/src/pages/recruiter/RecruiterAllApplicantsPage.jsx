@@ -22,6 +22,7 @@ import RecruiterLayout from '../../layouts/RecruiterLayout';
 import applicationApi from '../../api/applicationApi';
 import jobApi from '../../api/jobApi';
 import RejectionReasonModal from '../../components/recruiter/RejectionReasonModal';
+import Pagination from '../../components/common/Pagination';
 import { useToast } from '../../context/ToastContext';
 import { resolvePhotoUrl } from '../../utils/imageUrl';
 
@@ -38,6 +39,8 @@ export default function RecruiterAllApplicantsPage() {
   });
   const [loading, setLoading] = useState(true);
   const [jobsList, setJobsList] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 8;
 
   // Filters
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get('search') || '');
@@ -71,8 +74,12 @@ export default function RecruiterAllApplicantsPage() {
   }, []);
 
   useEffect(() => {
+    setCurrentPage(1);
     fetchApplicants();
   }, [selectedJobId, selectedStatus, minScore, debouncedSearch]);
+
+  const totalPages = Math.ceil(applicants.length / pageSize) || 1;
+  const paginatedApplicants = applicants.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const fetchJobsFilterList = async () => {
     try {
@@ -371,7 +378,7 @@ export default function RecruiterAllApplicantsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f1f4f6]">
-                  {applicants.map((app) => (
+                  {paginatedApplicants.map((app) => (
                     <tr
                       key={app.id}
                       onClick={() => navigate(`/recruiter/applications/${app.id}`)}
@@ -472,6 +479,19 @@ export default function RecruiterAllApplicantsPage() {
                 </tbody>
               </table>
             </div>
+            {applicants.length > pageSize && (
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                totalItems={applicants.length}
+                pageSize={pageSize}
+                onPageChange={(p) => {
+                  setCurrentPage(p);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                itemName="applicants"
+              />
+            )}
           </div>
         )}
       </div>

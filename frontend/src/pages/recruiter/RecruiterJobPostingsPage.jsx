@@ -26,6 +26,7 @@ import Pagination from '../../components/common/Pagination';
 import jobApi from '../../api/jobApi';
 import masterDataApi from '../../api/masterDataApi';
 import { useToast } from '../../context/ToastContext';
+import { parseApiError } from '../../utils/apiError';
 
 export default function RecruiterJobPostingsPage() {
   const navigate = useNavigate();
@@ -69,7 +70,7 @@ export default function RecruiterJobPostingsPage() {
     try {
       const params = {
         page,
-        page_size: 10,
+        page_size: 8,
       };
       if (activeTab !== 'all') params.status = activeTab;
       if (searchQuery.trim()) params.q = searchQuery.trim();
@@ -105,8 +106,8 @@ export default function RecruiterJobPostingsPage() {
       showToast('Job successfully published and live!', 'success');
       fetchJobs(currentPage);
     } catch (err) {
-      const msg = err.response?.data?.message || 'Cannot publish. Please complete missing fields.';
-      showToast(msg, 'error');
+      const { message } = parseApiError(err, 'Cannot publish. Please complete missing fields.');
+      showToast(message, 'error');
     }
   };
 
@@ -116,7 +117,8 @@ export default function RecruiterJobPostingsPage() {
       showToast('Job placed on hold.', 'success');
       fetchJobs(currentPage);
     } catch (err) {
-      showToast('Failed to pause job.', 'error');
+      const { message } = parseApiError(err, 'Failed to pause job.');
+      showToast(message, 'error');
     } finally {
       setActionMenuOpenId(null);
     }
@@ -614,13 +616,15 @@ export default function RecruiterJobPostingsPage() {
         )}
 
         {/* Pagination */}
-        {totalCount > 10 && (
-          <div className="pt-4 flex justify-center">
+        {totalCount > 8 && (
+          <div className="bg-white rounded-2xl border border-[#e0e3e5] overflow-hidden shadow-xs">
             <Pagination
               currentPage={currentPage}
-              totalCount={totalCount}
-              pageSize={10}
+              totalPages={Math.ceil(totalCount / 8) || 1}
+              totalItems={totalCount}
+              pageSize={8}
               onPageChange={(p) => fetchJobs(p)}
+              itemName="jobs"
             />
           </div>
         )}

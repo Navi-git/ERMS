@@ -16,6 +16,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import CandidateLayout from '../../layouts/CandidateLayout';
+import Pagination from '../../components/common/Pagination';
 import applicationApi from '../../api/applicationApi';
 import { useNotifications } from '../../context/NotificationContext';
 import { resolvePhotoUrl } from '../../utils/imageUrl';
@@ -27,6 +28,8 @@ export default function CandidateApplicationsPage() {
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 8;
 
   const filterTabs = [
     { key: 'all', label: 'All Applications' },
@@ -58,8 +61,12 @@ export default function CandidateApplicationsPage() {
   }, [statusFilter, searchQuery]);
 
   useEffect(() => {
+    setCurrentPage(1);
     fetchApplications(false);
   }, [fetchApplications]);
+
+  const totalPages = Math.ceil(applications.length / pageSize) || 1;
+  const paginatedApplications = applications.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   // Real-time automatic status updates via WebSocket & page visibility
   useEffect(() => {
@@ -312,7 +319,7 @@ export default function CandidateApplicationsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f1f4f6]">
-                  {applications.map((app) => (
+                  {paginatedApplications.map((app) => (
                     <tr
                       key={app.id}
                       onClick={() => navigate(`/candidate/applications/${app.id}`)}
@@ -402,6 +409,19 @@ export default function CandidateApplicationsPage() {
                 </tbody>
               </table>
             </div>
+            {applications.length > pageSize && (
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                totalItems={applications.length}
+                pageSize={pageSize}
+                onPageChange={(p) => {
+                  setCurrentPage(p);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                itemName="applications"
+              />
+            )}
           </div>
         )}
       </div>

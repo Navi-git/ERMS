@@ -77,7 +77,7 @@ export default function AdminUserManagementPage() {
         role: role !== 'all' ? role : undefined,
         status: status !== 'all' ? status : undefined,
         page,
-        page_size: 10,
+        page_size: 8,
       });
       setData(response.data);
     } catch (err) {
@@ -562,7 +562,7 @@ export default function AdminUserManagementPage() {
             currentPage={page}
             totalPages={data.total_pages}
             totalItems={data.count}
-            pageSize={10}
+            pageSize={8}
             onPageChange={setPage}
             itemName="users"
           />

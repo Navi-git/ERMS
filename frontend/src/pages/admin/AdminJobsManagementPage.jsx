@@ -67,7 +67,7 @@ export default function AdminJobsManagementPage() {
     try {
       const params = {
         page,
-        page_size: 15,
+        page_size: 8,
       };
       if (activeTab !== 'all') params.status = activeTab;
       if (searchQuery.trim()) params.q = searchQuery.trim();
@@ -400,13 +400,15 @@ export default function AdminJobsManagementPage() {
         )}
 
         {/* Pagination */}
-        {totalCount > 15 && (
-          <div className="pt-4 flex justify-center">
+        {totalCount > 8 && (
+          <div className="bg-white rounded-2xl border border-[#e5e8ec] overflow-hidden shadow-xs">
             <Pagination
               currentPage={currentPage}
-              totalCount={totalCount}
-              pageSize={15}
+              totalPages={Math.ceil(totalCount / 8) || 1}
+              totalItems={totalCount}
+              pageSize={8}
               onPageChange={(p) => fetchAdminJobs(p)}
+              itemName="jobs"
             />
           </div>
         )}

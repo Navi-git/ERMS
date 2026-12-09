@@ -20,6 +20,7 @@ import {
   FileText,
 } from 'lucide-react';
 import RecruiterLayout from '../../layouts/RecruiterLayout';
+import Pagination from '../../components/common/Pagination';
 import applicationApi from '../../api/applicationApi';
 import RejectionReasonModal from '../../components/recruiter/RejectionReasonModal';
 import { useToast } from '../../context/ToastContext';
@@ -39,6 +40,12 @@ export default function RecruiterJobPipelinePage() {
   // Filtering on board
   const [searchQuery, setSearchQuery] = useState('');
   const [minAtsScore, setMinAtsScore] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 8;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, minAtsScore, viewMode]);
 
   // Rejection modal
   const [rejectionModalOpen, setRejectionModalOpen] = useState(false);
@@ -102,6 +109,9 @@ export default function RecruiterJobPipelinePage() {
     }
     return true;
   });
+
+  const totalPages = Math.ceil(filteredApplications.length / pageSize) || 1;
+  const paginatedApplications = filteredApplications.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const getMatchScorePill = (score) => {
     if (score >= 85) {
@@ -401,7 +411,7 @@ export default function RecruiterJobPipelinePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f1f4f6]">
-                  {filteredApplications.map((app) => (
+                  {paginatedApplications.map((app) => (
                     <tr
                       key={app.id}
                       onClick={() => navigate(`/recruiter/applications/${app.id}`)}
@@ -458,6 +468,19 @@ export default function RecruiterJobPipelinePage() {
                 </tbody>
               </table>
             </div>
+            {filteredApplications.length > pageSize && (
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                totalItems={filteredApplications.length}
+                pageSize={pageSize}
+                onPageChange={(p) => {
+                  setCurrentPage(p);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                itemName="candidates"
+              />
+            )}
           </div>
         )}
       </div>

@@ -14,6 +14,7 @@ export default function AddEditEducationModal({ initialData, onClose, onSave }) 
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -21,12 +22,40 @@ export default function AddEditEducationModal({ initialData, onClose, onSave }) 
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
     }));
+    if (fieldErrors[name]) {
+      setFieldErrors((prev) => ({ ...prev, [name]: '' }));
+    }
+    if (name === 'is_currently_studying' && checked && fieldErrors.end_date) {
+      setFieldErrors((prev) => ({ ...prev, end_date: '' }));
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setSaving(true);
     setError(null);
+
+    const nextErrors = {};
+    if (!formData.institution.trim()) nextErrors.institution = 'Institution is required.';
+    if (!formData.degree.trim()) nextErrors.degree = 'Degree is required.';
+    if (
+      !formData.is_currently_studying &&
+      formData.start_date &&
+      formData.end_date &&
+      formData.end_date < formData.start_date
+    ) {
+      nextErrors.end_date = 'End date cannot be prior to start date.';
+    }
+    if (formData.gpa !== '' && (Number(formData.gpa) < 0 || Number(formData.gpa) > 4.0)) {
+      nextErrors.gpa = 'GPA must be between 0.0 and 4.0.';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+
+    setFieldErrors({});
+    setSaving(true);
 
     const payload = {
       ...formData,
@@ -138,8 +167,13 @@ export default function AddEditEducationModal({ initialData, onClose, onSave }) 
                 value={formData.end_date}
                 onChange={handleChange}
                 disabled={formData.is_currently_studying}
-                className="w-full px-3 py-2 border border-[#c3c7cb] rounded-lg focus:outline-none focus:border-[#0058be] text-xs text-[#191c1e] disabled:bg-slate-100 disabled:text-slate-400"
+                className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-[#0058be] text-xs text-[#191c1e] disabled:bg-slate-100 disabled:text-slate-400 ${
+                  fieldErrors.end_date ? 'border-[#ba1a1a]' : 'border-[#c3c7cb]'
+                }`}
               />
+              {fieldErrors.end_date && (
+                <p className="mt-1 text-[11px] font-medium text-[#ba1a1a]">{fieldErrors.end_date}</p>
+              )}
             </div>
             <div>
               <label className="block font-semibold text-[#191c1e] mb-1">GPA (optional)</label>
@@ -152,8 +186,13 @@ export default function AddEditEducationModal({ initialData, onClose, onSave }) 
                 value={formData.gpa}
                 onChange={handleChange}
                 placeholder="e.g. 3.85"
-                className="w-full px-3 py-2 border border-[#c3c7cb] rounded-lg focus:outline-none focus:border-[#0058be] text-xs text-[#191c1e]"
+                className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-[#0058be] text-xs text-[#191c1e] ${
+                  fieldErrors.gpa ? 'border-[#ba1a1a]' : 'border-[#c3c7cb]'
+                }`}
               />
+              {fieldErrors.gpa && (
+                <p className="mt-1 text-[11px] font-medium text-[#ba1a1a]">{fieldErrors.gpa}</p>
+              )}
             </div>
           </div>
 

@@ -21,6 +21,7 @@ import RecruiterLayout from '../../layouts/RecruiterLayout';
 import applicationApi from '../../api/applicationApi';
 import interviewApi from '../../api/interviewApi';
 import { useToast } from '../../context/ToastContext';
+import { parseApiError } from '../../utils/apiError';
 
 export default function RecruiterScheduleInterviewPage() {
   const { id } = useParams();
@@ -140,6 +141,24 @@ export default function RecruiterScheduleInterviewPage() {
       return;
     }
 
+    if (fullDate <= new Date()) {
+      showToast('Interview date and time must be in the future.', 'error');
+      return;
+    }
+
+    if (formatLocation.includes('Video') && meetingLink.trim()) {
+      try {
+        const parsedUrl = new URL(meetingLink.trim());
+        if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+          showToast('Meeting link must be a valid http:// or https:// URL.', 'error');
+          return;
+        }
+      } catch {
+        showToast('Please enter a valid meeting link URL (e.g. https://meet.google.com/...).', 'error');
+        return;
+      }
+    }
+
     try {
       setSubmitting(true);
       const participantsPayload = attendees.map((a) => ({
@@ -168,8 +187,8 @@ export default function RecruiterScheduleInterviewPage() {
       }
       navigate(`/recruiter/interviews`);
     } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to schedule interview.';
-      showToast(msg, 'error');
+      const { message } = parseApiError(err, 'Failed to schedule interview.');
+      showToast(message, 'error');
     } finally {
       setSubmitting(false);
     }

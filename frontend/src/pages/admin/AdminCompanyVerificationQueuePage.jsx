@@ -45,7 +45,7 @@ export default function AdminCompanyVerificationQueuePage() {
   const industryFilter = searchParams.get('industry') || 'ALL';
   const currentPage = parseInt(searchParams.get('page') || '1', 10);
   const [totalCount, setTotalCount] = useState(0);
-  const pageSize = 10;
+  const pageSize = 8;
 
   const [searchInput, setSearchInput] = useState(search);
 

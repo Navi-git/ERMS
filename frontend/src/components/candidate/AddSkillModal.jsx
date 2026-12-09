@@ -56,6 +56,15 @@ export default function AddSkillModal({ existingSkills, onClose, onSave }) {
       return;
     }
 
+    if (yearsOfExperience !== '') {
+      const yrs = parseFloat(yearsOfExperience);
+      if (isNaN(yrs) || yrs < 0 || yrs > 99.9) {
+        setError('Years of experience must be between 0 and 99.9.');
+        setSaving(false);
+        return;
+      }
+    }
+
     const payload = {
       skill_id: isOtherCustom ? null : parseInt(selectedSkillId, 10),
       custom_skill_name: isOtherCustom ? customSkillName.trim() : null,
