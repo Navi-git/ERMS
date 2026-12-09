@@ -112,6 +112,8 @@ export default function RecruiterAllApplicantsPage() {
         return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Offer Sent</span>;
       case 'accepted':
         return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Hired</span>;
+      case 'declined':
+        return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-[#ba1a1a] border border-rose-200">Offer Rejected</span>;
       case 'rejected':
         return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-[#ba1a1a] border border-rose-200">Rejected</span>;
       case 'withdrawn':
@@ -267,6 +269,7 @@ export default function RecruiterAllApplicantsPage() {
                 <option value="interview_scheduled">Interviewing</option>
                 <option value="offer_sent">Offer Sent</option>
                 <option value="accepted">Hired</option>
+                <option value="declined">Offer Rejected</option>
                 <option value="rejected">Rejected</option>
               </select>
             </div>

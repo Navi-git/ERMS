@@ -186,6 +186,12 @@ export default function CandidateApplicationsPage() {
             HIRED
           </span>
         );
+      case 'declined':
+        return (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-[#ba1a1a] border border-rose-200">
+            OFFER DECLINED
+          </span>
+        );
       case 'rejected':
         return (
           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-[#ba1a1a] border border-rose-200">
