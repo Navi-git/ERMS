@@ -205,16 +205,10 @@ class RecruiterOfferAttachmentUploadView(APIView):
         if not file_obj:
             raise ApiError(code="file_required", message="No file was uploaded.", status_code=400)
 
-        attachments_dir = os.path.join(settings.MEDIA_ROOT, "offers", "attachments")
-        os.makedirs(attachments_dir, exist_ok=True)
+        from shared.storage import save_public_file
+
         safe_name = f"{uuid4().hex[:8]}_{file_obj.name}"
-        dest_path = os.path.join(attachments_dir, safe_name)
-
-        with open(dest_path, "wb+") as destination:
-            for chunk in file_obj.chunks():
-                destination.write(chunk)
-
-        file_url = f"{settings.MEDIA_URL.rstrip('/')}/offers/attachments/{safe_name}"
+        _, file_url = save_public_file(f"offers/attachments/{safe_name}", file_obj)
 
         attachment = OfferAttachment.objects.create(
             offer=offer,

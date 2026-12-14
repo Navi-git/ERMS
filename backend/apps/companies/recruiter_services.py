@@ -2,6 +2,7 @@ import os
 import uuid
 from django.conf import settings
 from django.core.files.storage import default_storage
+from shared.storage import delete_public_file_by_url, save_public_file
 from django.db import transaction
 
 from apps.master_data.models import MasterDataItem
@@ -138,8 +139,11 @@ def upload_company_branding(company, image_file, field_name="logo_url"):
 
     prefix = "logo" if field_name == "logo_url" else "cover"
     filename = f"company_branding/{prefix}_{company.id}_{uuid.uuid4().hex[:8]}{ext}"
-    saved_path = default_storage.save(filename, image_file)
-    file_url = f"{settings.MEDIA_URL.rstrip('/')}/{saved_path.lstrip('/')}"
+    _, file_url = save_public_file(filename, image_file)
+
+    old_url = getattr(company, field_name, None)
+    if old_url:
+        delete_public_file_by_url(old_url)
 
     setattr(company, field_name, file_url)
     company.save(update_fields=[field_name, "updated_at"])

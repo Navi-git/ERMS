@@ -71,8 +71,8 @@ class RecruiterVerificationDocumentDownloadView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
-        full_path, filename = get_compliance_document_for_download(request.user, pk)
-        response = FileResponse(open(full_path, "rb"), as_attachment=True, filename=filename)
+        file_handle, filename = get_compliance_document_for_download(request.user, pk)
+        response = FileResponse(file_handle, as_attachment=True, filename=filename)
         return response
 
 

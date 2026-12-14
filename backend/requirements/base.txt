@@ -12,3 +12,5 @@ daphne>=4.1.0,<5
 channels>=4.1.0,<5
 channels-redis>=4.2.0,<5
 reportlab>=5.0,<6
+django-storages[s3]
+boto3
