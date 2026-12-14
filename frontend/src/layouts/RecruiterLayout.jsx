@@ -134,7 +134,9 @@ export default function RecruiterLayout({ children }) {
     }
   };
 
-  const isVerified = company?.verification_status === 'APPROVED';
+  const isVerified =
+    company?.verification_status === 'APPROVED' ||
+    company?.verification_status === 'REVERIFICATION';
   const isPending = company?.verification_status === 'PENDING' || company?.verification_status === 'UNDER_REVIEW';
 
   // Exact navigation from Figma Page 4

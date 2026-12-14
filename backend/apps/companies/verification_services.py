@@ -75,14 +75,13 @@ def upload_verification_document(company, user, document_type, uploaded_file):
         sha256.update(chunk)
     checksum = sha256.hexdigest()
 
-    # Save to private compliance directory
-    dest_dir = get_private_compliance_dir(company.id)
-    unique_filename = f"{uuid.uuid4().hex}_{document_type}{ext}"
-    full_path = os.path.join(dest_dir, unique_filename)
+    # Save to private compliance storage (local or S3)
+    from shared.storage import get_private_storage
 
-    with open(full_path, "wb+") as dest:
-        for chunk in uploaded_file.chunks():
-            dest.write(chunk)
+    private_storage = get_private_storage()
+    unique_filename = f"{uuid.uuid4().hex}_{document_type}{ext}"
+    rel_key = f"compliance_documents/company_{company.id}/{unique_filename}"
+    saved_key = private_storage.save(rel_key, uploaded_file)
 
     # Archive previous active upload of this type for audit trail
     CompanyVerificationDocument.objects.filter(
@@ -95,7 +94,7 @@ def upload_verification_document(company, user, document_type, uploaded_file):
     doc = CompanyVerificationDocument.objects.create(
         verification=verification,
         document_type=document_type,
-        file_url=unique_filename,
+        file_url=saved_key,
         original_filename=uploaded_file.name,
         file_size=uploaded_file.size,
         checksum_sha256=checksum,
@@ -221,7 +220,7 @@ def submit_verification_for_review(company, user, validated_data=None):
 
 
 def get_compliance_document_for_download(user, document_id):
-    """Ensure user is authorized and return (file_path, filename)."""
+    """Ensure user is authorized and return (file_handle, filename)."""
     doc = CompanyVerificationDocument.objects.select_related("verification__company").filter(id=document_id).first()
     if not doc:
         raise ApiError("not_found", "Document not found.", 404)
@@ -232,11 +231,21 @@ def get_compliance_document_for_download(user, document_id):
     if not (is_admin or is_company_recruiter):
         raise ApiError("forbidden", "You do not have permission to view this document.", 403)
 
+    from shared.storage import get_private_storage
+
+    private_storage = get_private_storage()
+    candidate_keys = [
+        doc.file_url,
+        f"compliance_documents/company_{doc.verification.company_id}/{os.path.basename(doc.file_url)}",
+    ]
+    for key in candidate_keys:
+        if key and private_storage.exists(key):
+            return private_storage.open(key, "rb"), doc.original_filename
+
     dest_dir = get_private_compliance_dir(doc.verification.company_id)
-    full_path = os.path.join(dest_dir, doc.file_url)
+    full_path = os.path.join(dest_dir, os.path.basename(doc.file_url))
+    if os.path.exists(full_path):
+        return open(full_path, "rb"), doc.original_filename
 
-    if not os.path.exists(full_path):
-        raise ApiError("file_missing", "Document file could not be found on storage.", 404)
-
-    return full_path, doc.original_filename
+    raise ApiError("file_missing", "Document file could not be found on storage.", 404)
 

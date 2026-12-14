@@ -107,27 +107,26 @@ class CandidateOfferDownloadView(APIView):
         except Offer.DoesNotExist:
             raise ApiError(code="offer_not_found", message="Offer document not found.", status_code=404)
 
+        from django.core.files.storage import default_storage
+        from shared.storage import extract_storage_key
         from .services.letter_generator import generate_offer_pdf
 
         if not offer.offer_document_url:
             offer.offer_document_url = generate_offer_pdf(offer)
             offer.save(update_fields=["offer_document_url"])
 
-        # Resolve media path
-        relative_path = offer.offer_document_url.replace(settings.MEDIA_URL, "").lstrip("/")
-        full_path = os.path.join(settings.MEDIA_ROOT, relative_path)
+        storage_key = extract_storage_key(offer.offer_document_url)
 
-        if not os.path.exists(full_path):
+        if not storage_key or not default_storage.exists(storage_key):
             offer.offer_document_url = generate_offer_pdf(offer)
             offer.save(update_fields=["offer_document_url"])
-            relative_path = offer.offer_document_url.replace(settings.MEDIA_URL, "").lstrip("/")
-            full_path = os.path.join(settings.MEDIA_ROOT, relative_path)
+            storage_key = extract_storage_key(offer.offer_document_url)
 
-        if not os.path.exists(full_path):
+        if not storage_key or not default_storage.exists(storage_key):
             raise Http404("Document file missing from server storage.")
 
         return FileResponse(
-            open(full_path, "rb"),
+            default_storage.open(storage_key, "rb"),
             as_attachment=True,
             filename=f"{offer.application.job.company.name}_Offer_Letter_{offer.offer_reference}.pdf",
             content_type="application/pdf",

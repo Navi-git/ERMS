@@ -4,7 +4,9 @@ from datetime import date
 from io import BytesIO
 from uuid import uuid4
 from django.conf import settings
+from django.core.files.base import ContentFile
 from django.utils import timezone
+from shared.storage import save_public_file
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -149,20 +151,18 @@ def render_template_text(template_text: str, context: dict) -> str:
 
 
 def generate_offer_pdf(offer) -> str:
-    """Generates a professional corporate offer letter PDF using ReportLab and stores in MEDIA_ROOT."""
+    """Generates a professional corporate offer letter PDF using ReportLab and stores in default storage."""
     context = build_template_context(offer)
     raw_body = offer.letter_content or (
         offer.template.body_template if offer.template else DEFAULT_OFFER_TEMPLATE
     )
     letter_body = render_template_text(raw_body, context)
 
-    offers_dir = os.path.join(settings.MEDIA_ROOT, "offers")
-    os.makedirs(offers_dir, exist_ok=True)
     filename = f"Offer_{offer.offer_reference}_{uuid4().hex[:8]}.pdf"
-    filepath = os.path.join(offers_dir, filename)
+    buffer = BytesIO()
 
     doc = SimpleDocTemplate(
-        filepath,
+        buffer,
         pagesize=letter,
         rightMargin=40,
         leftMargin=40,
@@ -300,5 +300,5 @@ def generate_offer_pdf(offer) -> str:
 
     doc.build(story)
 
-    # Return relative media URL
-    return f"{settings.MEDIA_URL.rstrip('/')}/offers/{filename}"
+    _, file_url = save_public_file(f"offers/{filename}", ContentFile(buffer.getvalue()))
+    return file_url

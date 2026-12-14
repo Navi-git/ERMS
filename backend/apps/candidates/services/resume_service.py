@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import tempfile
 import uuid
 from typing import Optional, Tuple
 
@@ -9,6 +10,7 @@ from django.conf import settings
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
+from shared.storage import get_private_storage
 
 from apps.candidates.models import CandidateProfile, Resume, ResumeAnalysis
 from apps.candidates.services.ats_analyzer import analyze_resume_content, extract_text_from_file
@@ -52,16 +54,12 @@ def upload_resume(
         is_default = True
         candidate.resumes.filter(is_default=True).update(is_default=False)
 
-    # 4. Save to private storage
-    dest_dir = _get_private_resume_dir(candidate.id)
+    # 4. Save to private storage (local or S3)
+    private_storage = get_private_storage()
     unique_name = f"{uuid.uuid4().hex}_{uploaded_file.name.replace(' ', '_')}"
-    full_path = os.path.join(dest_dir, unique_name)
+    rel_key = f"resumes/candidate_{candidate.id}/{unique_name}"
+    saved_key = private_storage.save(rel_key, uploaded_file)
 
-    with open(full_path, "wb+") as destination:
-        for chunk in uploaded_file.chunks():
-            destination.write(chunk)
-
-    rel_path = os.path.relpath(full_path, str(settings.BASE_DIR))
     title = title.strip() if title and title.strip() else uploaded_file.name
 
     # 5. Create Resume DB record
@@ -70,7 +68,7 @@ def upload_resume(
         title=title,
         file_name=uploaded_file.name,
         file_url=f"/api/v1/candidate/resumes/placeholder/download/",  # updated after id assignment
-        file_path=rel_path,
+        file_path=saved_key,
         file_type=uploaded_file.content_type or "application/octet-stream",
         file_size=uploaded_file.size,
         is_default=is_default,
@@ -86,8 +84,29 @@ def upload_resume(
 
 def run_ats_analysis(resume: Resume) -> ResumeAnalysis:
     """Runs ATS parsing and scoring on the specified resume."""
-    full_path = os.path.join(str(settings.BASE_DIR), resume.file_path)
-    text = extract_text_from_file(full_path, resume.file_type)
+    private_storage = get_private_storage()
+    legacy_path = os.path.join(str(settings.BASE_DIR), resume.file_path)
+
+    if os.path.exists(legacy_path):
+        text = extract_text_from_file(legacy_path, resume.file_type)
+    elif private_storage.exists(resume.file_path):
+        ext = os.path.splitext(resume.file_name or resume.file_path)[1] or ".pdf"
+        tmp_path = None
+        try:
+            with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as tmp:
+                tmp_path = tmp.name
+                with private_storage.open(resume.file_path, "rb") as src:
+                    for chunk in iter(lambda: src.read(65536), b""):
+                        tmp.write(chunk)
+            text = extract_text_from_file(tmp_path, resume.file_type)
+        finally:
+            if tmp_path and os.path.exists(tmp_path):
+                try:
+                    os.remove(tmp_path)
+                except OSError:
+                    pass
+    else:
+        text = ""
 
     analysis_data = analyze_resume_content(text)
 
@@ -148,8 +167,8 @@ def unarchive_resume(candidate: CandidateProfile, resume_id: int) -> Resume:
     return resume
 
 
-def get_resume_for_download(user, resume_id: int) -> Tuple[str, str, str]:
-    """Checks permissions and returns (full_path, file_name, file_type)."""
+def get_resume_for_download(user, resume_id: int) -> Tuple[object, str, str]:
+    """Checks permissions and returns (file_handle, file_name, file_type)."""
     try:
         resume = Resume.objects.select_related("candidate__user").get(id=resume_id)
     except Resume.DoesNotExist:
@@ -166,8 +185,12 @@ def get_resume_for_download(user, resume_id: int) -> Tuple[str, str, str]:
     if not (is_owner or is_recruiter or is_admin):
         raise PermissionDenied("You do not have permission to view or download this resume.")
 
-    full_path = os.path.join(str(settings.BASE_DIR), resume.file_path)
-    if not os.path.exists(full_path):
-        raise ValidationError("Resume file is not available on disk.")
+    private_storage = get_private_storage()
+    if private_storage.exists(resume.file_path):
+        return private_storage.open(resume.file_path, "rb"), resume.file_name, resume.file_type
 
-    return full_path, resume.file_name, resume.file_type
+    legacy_path = os.path.join(str(settings.BASE_DIR), resume.file_path)
+    if os.path.exists(legacy_path):
+        return open(legacy_path, "rb"), resume.file_name, resume.file_type
+
+    raise ValidationError("Resume file is not available on storage.")

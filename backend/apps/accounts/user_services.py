@@ -9,6 +9,7 @@ from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.files.storage import default_storage
+from shared.storage import delete_public_file_by_url, save_public_file
 from django.utils import timezone
 
 from shared.exceptions.api import ApiError
@@ -86,19 +87,13 @@ def update_profile_photo(*, user, photo_file, request=None):
         ext = ".jpg"
 
     filename = f"profile_photos/{user.id}_{uuid.uuid4().hex[:8]}{ext}"
-    saved_path = default_storage.save(filename, photo_file)
-    photo_url = f"{settings.MEDIA_URL.rstrip('/')}/{saved_path.lstrip('/')}"
+    _, photo_url = save_public_file(filename, photo_file)
 
     old_url = user.profile_picture_url
 
-    # Attempt to clean up old local media file if present
-    if old_url and old_url.startswith(settings.MEDIA_URL):
-        old_rel_path = old_url[len(settings.MEDIA_URL):].lstrip("/")
-        if default_storage.exists(old_rel_path):
-            try:
-                default_storage.delete(old_rel_path)
-            except Exception:
-                pass
+    # Attempt to clean up old media file if present
+    if old_url:
+        delete_public_file_by_url(old_url)
 
     user.profile_picture_url = photo_url
     user.save(update_fields=["profile_picture_url", "updated_at"])
@@ -122,13 +117,7 @@ def delete_profile_photo(*, user, request=None):
     if not old_url:
         return
 
-    if old_url.startswith(settings.MEDIA_URL):
-        old_rel_path = old_url[len(settings.MEDIA_URL):].lstrip("/")
-        if default_storage.exists(old_rel_path):
-            try:
-                default_storage.delete(old_rel_path)
-            except Exception:
-                pass
+    delete_public_file_by_url(old_url)
 
     user.profile_picture_url = None
     user.save(update_fields=["profile_picture_url", "updated_at"])
