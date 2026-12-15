@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "apps.interviews",
     "apps.offers",
     "apps.messaging",
+    "apps.billing",
 ]
 
 MIDDLEWARE = [
@@ -233,3 +234,17 @@ LOGIN_LOCKOUT_MINUTES = 15
 # Password reset link settings (stateless token from PasswordResetTokenGenerator)
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173").rstrip("/")
 PASSWORD_RESET_TIMEOUT = int(os.environ.get("PASSWORD_RESET_TIMEOUT", "900"))  # 15 minutes in seconds
+
+# Subscriptions & Billing (Module 13)
+BILLING_DEFAULT_CURRENCY = os.environ.get("BILLING_DEFAULT_CURRENCY", "INR").upper()
+BILLING_TAX_RATE = float(os.environ.get("BILLING_TAX_RATE", "18.0"))  # Default 18% GST for INR
+BILLING_GATEWAY = os.environ.get("BILLING_GATEWAY", "mock").lower()  # "mock" or "stripe"
+BILLING_GRACE_PERIOD_DAYS = int(os.environ.get("BILLING_GRACE_PERIOD_DAYS", "3"))
+STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "").strip("'\" ")
+STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "").strip("'\" ")
+BILLING_EXCHANGE_RATES = {
+    "INR": 1.0,
+    "USD": 0.012,   # ~1 INR = 0.012 USD (1 USD ≈ 83.33 INR)
+    "EUR": 0.011,
+    "GBP": 0.0095,
+}

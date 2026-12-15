@@ -63,6 +63,11 @@ class MessagingService:
                 recruiter_company = get_user_company(user)
                 if not getattr(user, "is_superuser", False) and recruiter_company != company:
                     raise PermissionDenied("You can only message applicants for your company's jobs.")
+                if not getattr(user, "is_superuser", False) and company:
+                    from apps.billing.services import check_company_feature
+                    allowed, feat_err = check_company_feature(company, "chat_enabled")
+                    if not allowed:
+                        raise PermissionDenied(feat_err)
                 target_user = candidate_user
             elif user.role == Role.CANDIDATE:
                 if application.candidate.user_id != user.id:

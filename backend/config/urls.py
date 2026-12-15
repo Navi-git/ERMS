@@ -30,6 +30,9 @@ urlpatterns = [
     path("api/v1/candidate/interviews/", include("apps.interviews.candidate_urls")),
     path("api/v1/conversations/", include("apps.messaging.urls")),
     path("api/v1/messaging/", include("apps.messaging.urls")),
+    path("api/v1/billing/", include("apps.billing.urls")),
+    path("api/v1/recruiter/billing/", include("apps.billing.recruiter_urls")),
+    path("api/v1/admin/billing/", include("apps.billing.admin_urls")),
 ]
 
 if settings.DEBUG and not getattr(settings, "USE_S3", False):

@@ -56,3 +56,22 @@ export const CurrencyIcon = ({ currency = 'INR', className = 'w-4 h-4' }) => {
   }
 };
 
+export const CURRENCY_META = {
+  INR: { symbol: '₹', locale: 'en-IN', label: 'INR (₹)' },
+  USD: { symbol: '$', locale: 'en-US', label: 'USD ($)' },
+  EUR: { symbol: '€', locale: 'de-DE', label: 'EUR (€)' },
+  GBP: { symbol: '£', locale: 'en-GB', label: 'GBP (£)' },
+};
+
+export function formatMoney(amount, currency = 'INR') {
+  const code = (currency || 'INR').toUpperCase();
+  const meta = CURRENCY_META[code] || CURRENCY_META.INR;
+  const num = Number(amount || 0);
+  return new Intl.NumberFormat(meta.locale, {
+    style: 'currency',
+    currency: code,
+    minimumFractionDigits: num % 1 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(num);
+}
+

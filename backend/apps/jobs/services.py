@@ -50,12 +50,11 @@ def calculate_job_completion(job: Job) -> tuple[int, list[str]]:
     return score, missing
 
 
-def check_job_quota(company: Company) -> tuple[bool, str]:
-    """Hook for Module 13 Subscription Quotas.
+def check_job_quota(company: Company, action: str = "create") -> tuple[bool, str]:
+    """Enforce Module 13 Subscription Quotas (max_active_jobs & max_job_postings)."""
+    from apps.billing.services import check_company_job_quota
 
-    Default: allow up to 2 free jobs or plan limits. No-op until Module 13.
-    """
-    return True, ""
+    return check_company_job_quota(company, action=action)
 
 
 def seed_default_job_stages(job: Job) -> list[JobStage]:
@@ -244,6 +243,15 @@ def publish_job(job: Job) -> Job:
             code="incomplete_job",
             message=f"Cannot publish job. Please complete the following missing items: {', '.join(missing)}.",
             status_code=400,
+        )
+
+    # 2b. Subscription quota check on publish
+    allowed, quota_err = check_job_quota(job.company, action="publish")
+    if not allowed:
+        raise ApiError(
+            code="job_quota_exceeded",
+            message=quota_err,
+            status_code=403,
         )
 
     # 3. Transition to published

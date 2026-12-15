@@ -51,6 +51,10 @@ import RecruiterCreateOfferPage from './pages/recruiter/RecruiterCreateOfferPage
 import CandidateOfferPage from './pages/candidate/CandidateOfferPage';
 import CandidateMessagesPage from './pages/candidate/CandidateMessagesPage';
 import RecruiterMessagesPage from './pages/recruiter/RecruiterMessagesPage';
+import RecruiterSubscriptionPage from './pages/recruiter/RecruiterSubscriptionPage';
+import AdminSubscriptionsPage from './pages/admin/AdminSubscriptionsPage';
+import AdminCompanySubscriptionDetailPage from './pages/admin/AdminCompanySubscriptionDetailPage';
+import AdminPaymentsPage from './pages/admin/AdminPaymentsPage';
 import { ToastProvider } from './context/ToastContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { ChatProvider } from './context/ChatContext';
@@ -116,6 +120,7 @@ export default function App() {
           <Route path="/recruiter/interviews/:id/scorecard" element={<RecruiterScorecardPage />} />
           <Route path="/recruiter/notifications" element={<RecruiterNotificationsPage />} />
           <Route path="/recruiter/messages" element={<RecruiterMessagesPage />} />
+          <Route path="/recruiter/subscription" element={<RecruiterSubscriptionPage />} />
 
           {/* Fallbacks for routes under development to keep users in their portal dashboard */}
           <Route path="/recruiter/*" element={<Navigate to="/dashboard" replace />} />
@@ -131,10 +136,11 @@ export default function App() {
           <Route path="/admin/master-data" element={<AdminMasterDataPage />} />
           <Route path="/admin/companies" element={<AdminCompanyVerificationQueuePage />} />
           <Route path="/admin/companies/:id" element={<AdminCompanyVerificationDetailPage />} />
+          <Route path="/admin/companies/:id/subscription" element={<AdminCompanySubscriptionDetailPage />} />
           <Route path="/admin/jobs" element={<AdminJobsManagementPage />} />
           <Route path="/admin/jobs/:id" element={<AdminJobDetailPage />} />
-          <Route path="/admin/subscriptions" element={<AdminComingSoonPage />} />
-          <Route path="/admin/payments" element={<AdminComingSoonPage />} />
+          <Route path="/admin/subscriptions" element={<AdminSubscriptionsPage />} />
+          <Route path="/admin/payments" element={<AdminPaymentsPage />} />
           <Route path="/admin/reports" element={<AdminComingSoonPage />} />
           <Route path="/admin/analytics" element={<AdminComingSoonPage />} />
           <Route path="/admin/audit-log" element={<AdminComingSoonPage />} />
