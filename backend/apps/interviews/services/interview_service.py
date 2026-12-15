@@ -59,6 +59,12 @@ class InterviewService:
             if getattr(recruiter_user, "company_id", None) != company.id:
                 raise ApiError(code="permission_denied", message="You cannot schedule interviews for this requisition.", status_code=403)
 
+        if recruiter_user.role != Role.SUPER_ADMIN:
+            from apps.billing.services import check_company_feature
+            allowed, feat_err = check_company_feature(company, "interview_scheduling_enabled")
+            if not allowed:
+                raise ApiError(code="feature_not_available", message=feat_err, status_code=403)
+
         if application.application_status in [ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN]:
             raise ApiError(
                 code="invalid_application_state",
