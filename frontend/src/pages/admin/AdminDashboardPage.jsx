@@ -391,14 +391,7 @@ export default function AdminDashboardPage() {
                   color: 'text-rose-600 bg-rose-50',
                   title: 'Flagged Job Posting',
                   desc: 'Review reported and flagged jobs',
-                  onClick: () => navigate('/admin/jobs?status=reported'),
-                },
-                {
-                  icon: Users,
-                  color: 'text-[#0058be] bg-blue-50',
-                  title: 'Admin Role Request',
-                  desc: 'Manage administrative roles & permissions',
-                  onClick: () => navigate('/admin/users'),
+                  onClick: () => navigate('/admin/reports'),
                 },
               ].map((action, idx) => (
                 <div

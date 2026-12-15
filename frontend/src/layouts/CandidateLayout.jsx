@@ -10,6 +10,7 @@ import {
   Building2,
   Bell,
   Settings,
+  HelpCircle,
   LogOut,
   Search,
   Sparkles,
@@ -173,6 +174,17 @@ export default function CandidateLayout({ children }) {
 
         {/* Bottom Navigation */}
         <div className="p-3 border-t border-[#e0e3e5] space-y-1">
+          <Link
+            to="/candidate/help"
+            className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+              location.pathname === '/candidate/help'
+                ? 'bg-[#e8f0fe] text-[#0058be] font-semibold'
+                : 'text-[#41474d] hover:bg-[#f1f4f6] hover:text-[#191c1e]'
+            }`}
+          >
+            <HelpCircle className="w-4 h-4 text-[#71787e]" />
+            Help Center
+          </Link>
           <Link
             to="/settings"
             className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
