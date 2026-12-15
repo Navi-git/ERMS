@@ -155,7 +155,7 @@ export default function RecruiterLayout({ children }) {
   const accountItems = [
     { name: 'Subscription', icon: CreditCard, path: '/recruiter/subscription' },
     { name: 'Settings', icon: Settings, path: '/settings' },
-    { name: 'Help Center', icon: HelpCircle, path: '/help' },
+    { name: 'Help Center', icon: HelpCircle, path: '/recruiter/help' },
   ];
 
   const avatarUrl = resolvePhotoUrl(user?.profile_picture_url);

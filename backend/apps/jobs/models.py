@@ -275,6 +275,8 @@ class Report(models.Model):
         related_name="resolved_reports",
         db_column="resolved_by",
     )
+    resolution_action = models.CharField(max_length=50, null=True, blank=True)
+    resolution_note = models.TextField(null=True, blank=True)
     resolved_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -282,6 +284,16 @@ class Report(models.Model):
     class Meta:
         db_table = "reports"
         ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["reporter", "target_type", "target_id"],
+                condition=models.Q(
+                    reporter__isnull=False,
+                    status__in=[ReportStatus.PENDING, ReportStatus.IN_REVIEW],
+                ),
+                name="unique_open_report_per_reporter_target",
+            )
+        ]
 
     def __str__(self):
         return f"Report #{self.id}: {self.target_type} ({self.reason})"

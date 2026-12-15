@@ -55,6 +55,12 @@ import RecruiterSubscriptionPage from './pages/recruiter/RecruiterSubscriptionPa
 import AdminSubscriptionsPage from './pages/admin/AdminSubscriptionsPage';
 import AdminCompanySubscriptionDetailPage from './pages/admin/AdminCompanySubscriptionDetailPage';
 import AdminPaymentsPage from './pages/admin/AdminPaymentsPage';
+import AdminReportsPage from './pages/admin/AdminReportsPage';
+import AdminReportDetailPage from './pages/admin/AdminReportDetailPage';
+import AdminAuditLogsPage from './pages/admin/AdminAuditLogsPage';
+import AdminSettingsPage from './pages/admin/AdminSettingsPage';
+import AdminHelpCenterPage from './pages/admin/AdminHelpCenterPage';
+import HelpCenterPage from './pages/HelpCenterPage';
 import { ToastProvider } from './context/ToastContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { ChatProvider } from './context/ChatContext';
@@ -121,11 +127,13 @@ export default function App() {
           <Route path="/recruiter/notifications" element={<RecruiterNotificationsPage />} />
           <Route path="/recruiter/messages" element={<RecruiterMessagesPage />} />
           <Route path="/recruiter/subscription" element={<RecruiterSubscriptionPage />} />
+          <Route path="/candidate/help" element={<HelpCenterPage audience="candidate" />} />
+          <Route path="/recruiter/help" element={<HelpCenterPage audience="recruiter" />} />
 
           {/* Fallbacks for routes under development to keep users in their portal dashboard */}
           <Route path="/recruiter/*" element={<Navigate to="/dashboard" replace />} />
           <Route path="/candidate/*" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/help" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/help" element={<Navigate to="/candidate/help" replace />} />
         </Route>
 
         {/* Super Admin Portal Routes */}
@@ -141,12 +149,13 @@ export default function App() {
           <Route path="/admin/jobs/:id" element={<AdminJobDetailPage />} />
           <Route path="/admin/subscriptions" element={<AdminSubscriptionsPage />} />
           <Route path="/admin/payments" element={<AdminPaymentsPage />} />
-          <Route path="/admin/reports" element={<AdminComingSoonPage />} />
+          <Route path="/admin/reports" element={<AdminReportsPage />} />
+          <Route path="/admin/reports/:id" element={<AdminReportDetailPage />} />
           <Route path="/admin/analytics" element={<AdminComingSoonPage />} />
-          <Route path="/admin/audit-log" element={<AdminComingSoonPage />} />
+          <Route path="/admin/audit-log" element={<AdminAuditLogsPage />} />
           <Route path="/admin/notifications" element={<AdminNotificationsPage />} />
-          <Route path="/admin/settings" element={<AdminComingSoonPage />} />
-          <Route path="/admin/help" element={<AdminComingSoonPage />} />
+          <Route path="/admin/settings" element={<AdminSettingsPage />} />
+          <Route path="/admin/help" element={<AdminHelpCenterPage />} />
           <Route path="/admin/*" element={<Navigate to="/admin/dashboard" replace />} />
         </Route>
 
