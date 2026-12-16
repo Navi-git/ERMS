@@ -4,6 +4,7 @@ from rest_framework import serializers
 
 from apps.accounts.models import User
 from apps.companies.models import Company
+from shared.storage import resolve_public_file_url
 from apps.jobs.models import (
     EmploymentType,
     EntityNote,
@@ -153,7 +154,10 @@ class RecruiterJobCreateUpdateSerializer(serializers.ModelSerializer):
 
 class RecruiterJobDetailSerializer(serializers.ModelSerializer):
     company_name = serializers.CharField(source="company.name", read_only=True)
-    company_logo = serializers.CharField(source="company.logo_url", read_only=True)
+    company_logo = serializers.SerializerMethodField()
+
+    def get_company_logo(self, obj):
+        return resolve_public_file_url(obj.company.logo_url) if obj.company else None
     job_category = MasterDataSummarySerializer(read_only=True)
     department = MasterDataSummarySerializer(read_only=True)
     experience_level = MasterDataSummarySerializer(read_only=True)
@@ -283,6 +287,15 @@ class RecruiterJobListSerializer(serializers.ModelSerializer):
 
 
 class PublicCompanySummarySerializer(serializers.ModelSerializer):
+    logo_url = serializers.SerializerMethodField()
+    cover_image_url = serializers.SerializerMethodField()
+
+    def get_logo_url(self, obj):
+        return resolve_public_file_url(obj.logo_url)
+
+    def get_cover_image_url(self, obj):
+        return resolve_public_file_url(obj.cover_image_url)
+
     class Meta:
         model = Company
         fields = [

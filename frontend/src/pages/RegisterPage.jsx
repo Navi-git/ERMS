@@ -24,8 +24,52 @@ export default function RegisterPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [socialNotice, setSocialNotice] = useState('');
   const googleBtnRef = useRef(null);
+
+  const STRICT_EMAIL_RE =
+    /^[A-Za-z0-9](?:[A-Za-z0-9._+-]*[A-Za-z0-9])?@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,}$/;
+  const FULL_NAME_RE = /^[A-Za-z][A-Za-z\s'.-]*$/;
+  const COMPANY_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9\s&.,'()/-]*$/;
+
+  const validateField = (name, value) => {
+    if (name === 'fullName') {
+      if (!value || !value.trim()) return 'Full name is required.';
+      if (value !== value.trim()) return 'Full name must not start or end with spaces.';
+      if (/ {2,}|[\t\n\r]/.test(value)) return 'Full name must not contain consecutive spaces.';
+      if (value.length < 2) return 'Full name must be at least 2 characters.';
+      if (!FULL_NAME_RE.test(value)) {
+        return 'Full name can only contain letters, spaces, hyphens, apostrophes, and periods.';
+      }
+      return '';
+    }
+    if (name === 'companyName') {
+      if (!value || !value.trim()) return 'Company name is required.';
+      if (value !== value.trim()) return 'Company name must not start or end with spaces.';
+      if (/ {2,}|[\t\n\r]/.test(value)) return 'Company name must not contain consecutive spaces.';
+      if (value.length < 2) return 'Company name must be at least 2 characters.';
+      if (!COMPANY_NAME_RE.test(value)) {
+        return 'Company name contains unsupported special characters.';
+      }
+      return '';
+    }
+    if (name === 'email') {
+      if (!value) return 'Email address is required.';
+      if (/\s/.test(value)) return 'Email address must not contain spaces.';
+      const localPart = value.includes('@') ? value.split('@')[0] : '';
+      if (localPart.includes('..') || !STRICT_EMAIL_RE.test(value)) {
+        return "Enter a valid email (letters, numbers, '.', '_', '+', '-' only; no spaces or special characters).";
+      }
+      return '';
+    }
+    if (name === 'password') {
+      if (!value) return 'Password is required.';
+      if (/\s/.test(value)) return 'Password must not contain spaces.';
+      return '';
+    }
+    return '';
+  };
 
   useEffect(() => {
     const r = searchParams.get('role');
@@ -40,11 +84,24 @@ export default function RegisterPage() {
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
     }));
+    if (type !== 'checkbox') {
+      setFieldErrors((prev) => ({
+        ...prev,
+        [name]: value ? validateField(name, value) : '',
+      }));
+    }
     if (errorMessage) {
       setErrorMessage('');
     }
     if (socialNotice) {
       setSocialNotice('');
+    }
+  };
+
+  const handleBlur = (e) => {
+    const { name, value } = e.target;
+    if (['fullName', 'companyName', 'email', 'password'].includes(name)) {
+      setFieldErrors((prev) => ({ ...prev, [name]: validateField(name, value) }));
     }
   };
 
@@ -58,6 +115,7 @@ export default function RegisterPage() {
     { label: 'At least one lowercase letter', valid: /[a-z]/.test(formData.password) },
     { label: 'At least one number', valid: /[0-9]/.test(formData.password) },
     { label: 'At least one special character', valid: /[^A-Za-z0-9]/.test(formData.password) },
+    { label: 'No spaces allowed', valid: !/\s/.test(formData.password) },
   ];
 
   const handleKeyDown = (e) => {
@@ -74,6 +132,20 @@ export default function RegisterPage() {
     setErrorMessage('');
 
     // Client-side validations
+    const nameField = role === 'candidate' ? 'fullName' : 'companyName';
+    const nextErrors = {
+      [nameField]: validateField(nameField, formData[nameField]),
+      email: validateField('email', formData.email),
+      password: validateField('password', formData.password),
+    };
+    setFieldErrors(nextErrors);
+
+    const firstFieldError = nextErrors[nameField] || nextErrors.email || nextErrors.password;
+    if (firstFieldError) {
+      setErrorMessage(firstFieldError);
+      return;
+    }
+
     const allRulesPassed = passwordRules.every((r) => r.valid);
     if (!allRulesPassed) {
       setErrorMessage('Please satisfy all password security requirements.');
@@ -90,23 +162,28 @@ export default function RegisterPage() {
       return;
     }
 
+    if (!formData.acceptTerms) {
+      setErrorMessage('You must accept the Terms of Service and Privacy Policy.');
+      return;
+    }
+
     setLoading(true);
 
     // Strip confirmPassword before sending to backend API
     const payload = {
-      email: formData.email.trim().toLowerCase(),
+      email: formData.email.toLowerCase(),
       password: formData.password,
       role: role,
       accept_terms: formData.acceptTerms,
       ...(role === 'candidate'
-        ? { full_name: formData.fullName.trim() }
-        : { company_name: formData.companyName.trim() }),
+        ? { full_name: formData.fullName }
+        : { company_name: formData.companyName }),
     };
 
     try {
       const response = await authApi.register(payload);
       // Navigate to OTP verification screen
-      navigate(`/verify-otp?email=${encodeURIComponent(formData.email)}&role=${role}`);
+      navigate(`/verify-otp?email=${encodeURIComponent(payload.email)}&role=${role}`);
     } catch (err) {
       if (err.response?.data) {
         const data = err.response.data;
@@ -233,6 +310,7 @@ export default function RegisterPage() {
               onClick={() => {
                 setRole('candidate');
                 setErrorMessage('');
+                setFieldErrors({});
                 setSocialNotice('');
               }}
               className={`flex items-center justify-center gap-2 py-2 text-xs font-bold rounded-md transition-all ${
@@ -249,6 +327,7 @@ export default function RegisterPage() {
               onClick={() => {
                 setRole('recruiter');
                 setErrorMessage('');
+                setFieldErrors({});
                 setSocialNotice('');
               }}
               className={`flex items-center justify-center gap-2 py-2 text-xs font-bold rounded-md transition-all ${
@@ -314,8 +393,14 @@ export default function RegisterPage() {
                   placeholder="Alex Mercer"
                   value={formData.fullName}
                   onChange={handleChange}
-                  className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#c6c6cd] rounded-[4px] focus:outline-none focus:border-[#0058be] text-[#191c1e]"
+                  onBlur={handleBlur}
+                  className={`w-full px-3.5 py-2.5 text-sm bg-white border ${
+                    fieldErrors.fullName ? 'border-[#ba1a1a] focus:border-[#ba1a1a]' : 'border-[#c6c6cd] focus:border-[#0058be]'
+                  } rounded-[4px] focus:outline-none text-[#191c1e]`}
                 />
+                {fieldErrors.fullName && (
+                  <p className="mt-1 text-[11px] text-[#ba1a1a]">{fieldErrors.fullName}</p>
+                )}
               </div>
             ) : (
               <div>
@@ -329,8 +414,14 @@ export default function RegisterPage() {
                   placeholder="Acme Technologies Inc."
                   value={formData.companyName}
                   onChange={handleChange}
-                  className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#c6c6cd] rounded-[4px] focus:outline-none focus:border-[#0058be] text-[#191c1e]"
+                  onBlur={handleBlur}
+                  className={`w-full px-3.5 py-2.5 text-sm bg-white border ${
+                    fieldErrors.companyName ? 'border-[#ba1a1a] focus:border-[#ba1a1a]' : 'border-[#c6c6cd] focus:border-[#0058be]'
+                  } rounded-[4px] focus:outline-none text-[#191c1e]`}
                 />
+                {fieldErrors.companyName && (
+                  <p className="mt-1 text-[11px] text-[#ba1a1a]">{fieldErrors.companyName}</p>
+                )}
               </div>
             )}
 
@@ -347,8 +438,14 @@ export default function RegisterPage() {
                 placeholder={role === 'candidate' ? 'alex@example.com' : 'recruiter@company.com'}
                 value={formData.email}
                 onChange={handleChange}
-                className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#c6c6cd] rounded-[4px] focus:outline-none focus:border-[#0058be] text-[#191c1e]"
+                onBlur={handleBlur}
+                className={`w-full px-3.5 py-2.5 text-sm bg-white border ${
+                  fieldErrors.email ? 'border-[#ba1a1a] focus:border-[#ba1a1a]' : 'border-[#c6c6cd] focus:border-[#0058be]'
+                } rounded-[4px] focus:outline-none text-[#191c1e]`}
               />
+              {fieldErrors.email && (
+                <p className="mt-1 text-[11px] text-[#ba1a1a]">{fieldErrors.email}</p>
+              )}
             </div>
 
             {/* Password Field */}

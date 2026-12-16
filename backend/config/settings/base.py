@@ -142,6 +142,8 @@ if USE_S3:
             "BACKEND": "storages.backends.s3.S3Storage",
             "OPTIONS": {
                 "location": "media",
+                "region_name": AWS_S3_REGION_NAME,
+                "signature_version": AWS_S3_SIGNATURE_VERSION,
                 "default_acl": None,
                 "querystring_auth": True,
                 "file_overwrite": False,
@@ -151,6 +153,8 @@ if USE_S3:
             "BACKEND": "storages.backends.s3.S3Storage",
             "OPTIONS": {
                 "location": "private",
+                "region_name": AWS_S3_REGION_NAME,
+                "signature_version": AWS_S3_SIGNATURE_VERSION,
                 "default_acl": "private",
                 "querystring_auth": True,
                 "file_overwrite": False,

@@ -616,7 +616,11 @@ def remove_payment_method(company, pm_id: int) -> None:
 
 
 @transaction.atomic
-def issue_refund(payment: Payment, reason: str = "Admin issued refund") -> Payment:
+def issue_refund(
+    payment: Payment,
+    reason: str = "Admin issued refund",
+    cancel_subscription: bool = False,
+) -> Payment:
     if payment.transaction_type != TransactionType.CHARGE or payment.status != PaymentStatus.COMPLETED:
         raise ApiError(code="invalid_refund_target", message="Only completed charges can be refunded.", status_code=400)
     if payment.refunds.filter(status=PaymentStatus.COMPLETED).exists():
@@ -647,6 +651,24 @@ def issue_refund(payment: Payment, reason: str = "Admin issued refund") -> Payme
     )
     payment.status = PaymentStatus.REFUNDED
     payment.save(update_fields=["status"])
+
+    if cancel_subscription and payment.subscription_id:
+        sub = payment.subscription
+        if sub.status == SubscriptionStatus.ACTIVE and not sub.plan.is_default_free:
+            sub.status = SubscriptionStatus.CANCELLED
+            sub.cancelled_at = now
+            sub.auto_renewal = False
+            sub.cancel_at_period_end = False
+            sub.save(
+                update_fields=[
+                    "status",
+                    "cancelled_at",
+                    "auto_renewal",
+                    "cancel_at_period_end",
+                    "updated_at",
+                ]
+            )
+
     return refund
 
 

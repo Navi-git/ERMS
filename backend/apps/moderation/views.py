@@ -78,7 +78,7 @@ def _build_target_snapshots_map(reports):
         for comp in Company.objects.select_related("industry").filter(id__in=company_ids):
             snapshots[("company", comp.id)] = {
                 "title": comp.name,
-                "subtitle": comp.industry.name if comp.industry else "Company Profile",
+                "subtitle": comp.industry.value if comp.industry else "Company Profile",
             }
     if user_ids:
         for usr in User.objects.filter(id__in=user_ids):

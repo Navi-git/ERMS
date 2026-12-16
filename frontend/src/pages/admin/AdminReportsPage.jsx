@@ -68,6 +68,7 @@ export default function AdminReportsPage() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  const pageSize = 5;
 
   const fetchReports = useCallback(async () => {
     setLoading(true);
@@ -77,6 +78,7 @@ export default function AdminReportsPage() {
         target_type: targetType,
         search: search || undefined,
         page,
+        page_size: pageSize,
       });
       setReports(res.data.results || []);
       setTotalCount(res.data.count || 0);
@@ -349,13 +351,14 @@ export default function AdminReportsPage() {
             </div>
           )}
 
-          {totalCount > 15 && (
+          {totalCount > pageSize && (
             <div className="px-4 py-3 border-t border-slate-200">
               <Pagination
                 currentPage={page}
                 totalCount={totalCount}
-                pageSize={15}
+                pageSize={pageSize}
                 onPageChange={setPage}
+                itemName="reports"
               />
             </div>
           )}

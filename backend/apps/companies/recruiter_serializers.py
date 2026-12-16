@@ -2,6 +2,7 @@ from rest_framework import serializers
 from apps.master_data.models import MasterDataItem
 from apps.master_data.serializers import MasterDataItemSerializer
 from .models import Company, CompanyBenefit, CompanyTalentTrack
+from shared.storage import resolve_public_file_url
 
 
 class CompanyBenefitSerializer(serializers.ModelSerializer):
@@ -19,7 +20,15 @@ class CompanyBenefitSerializer(serializers.ModelSerializer):
 
 class RecruiterCompanySerializer(serializers.ModelSerializer):
     industry = MasterDataItemSerializer(read_only=True)
+    logo_url = serializers.SerializerMethodField()
+    cover_image_url = serializers.SerializerMethodField()
     benefits = serializers.SerializerMethodField()
+
+    def get_logo_url(self, obj):
+        return resolve_public_file_url(obj.logo_url)
+
+    def get_cover_image_url(self, obj):
+        return resolve_public_file_url(obj.cover_image_url)
     talent_tracks = serializers.SerializerMethodField()
     open_roles_count = serializers.SerializerMethodField()
     jobs = serializers.SerializerMethodField()

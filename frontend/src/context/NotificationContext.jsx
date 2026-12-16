@@ -222,6 +222,13 @@ export const NotificationProvider = ({ children }) => {
                     new CustomEvent('erms:application.update', { detail: appData })
                   );
                 }
+
+                // If a new Help Center question arrived, notify open Admin Help Center views
+                if (newNotif.source_type === 'help_question') {
+                  window.dispatchEvent(
+                    new CustomEvent('erms:help_question.created', { detail: newNotif })
+                  );
+                }
               }
             } else if (payload.type === 'unread_count.update') {
               setUnreadCount(payload.unread_count ?? 0);
@@ -262,7 +269,13 @@ export const NotificationProvider = ({ children }) => {
         ws.onerror = () => {
           try {
             ws.close();
+<<<<<<< Updated upstream
           } catch (e) {}
+=======
+          } catch {
+            // Ignore close errors during WebSocket error cleanup
+          }
+>>>>>>> Stashed changes
         };
       } catch (err) {
         console.error('Failed to initialize notification WebSocket:', err);

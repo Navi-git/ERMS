@@ -884,6 +884,108 @@ export default function RecruiterSubscriptionPage() {
                     </table>
                   </div>
                 </div>
+
+                {/* Payments & Refunds Table */}
+                <div className="bg-white rounded-xl border border-[#e0e3e5] overflow-hidden">
+                  <div className="px-6 py-4 border-b border-[#e0e3e5] flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-base font-bold text-[#191c1e]">Payments &amp; Refunds</h3>
+                    {(() => {
+                      const completedRefunds = payments.filter(
+                        (p) => p.transaction_type === 'refund' && p.status === 'completed'
+                      );
+                      if (completedRefunds.length === 0) return null;
+                      const totalRefunded = completedRefunds.reduce(
+                        (sum, p) => sum + Number(p.amount || 0),
+                        0
+                      );
+                      return (
+                        <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                          Total Refunded: {formatMoney(totalRefunded, completedRefunds[0].currency || curr)}
+                        </span>
+                      );
+                    })()}
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm text-left">
+                      <thead className="bg-[#f7f9fb] text-xs uppercase text-[#595c5e]">
+                        <tr>
+                          <th className="px-6 py-3">Transaction ID</th>
+                          <th className="px-6 py-3">Type</th>
+                          <th className="px-6 py-3">Plan / Details</th>
+                          <th className="px-6 py-3">Date</th>
+                          <th className="px-6 py-3">Amount</th>
+                          <th className="px-6 py-3">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#e0e3e5]">
+                        {payments.length === 0 ? (
+                          <tr>
+                            <td colSpan={6} className="px-6 py-8 text-center text-[#595c5e]">
+                              No payment or refund transactions yet.
+                            </td>
+                          </tr>
+                        ) : (
+                          payments.map((p) => {
+                            const isRefund = p.transaction_type === 'refund';
+                            return (
+                              <tr key={p.id} className="hover:bg-gray-50">
+                                <td className="px-6 py-3.5 font-mono text-xs text-[#191c1e]">
+                                  {p.gateway_transaction_id || `PAY-${p.id}`}
+                                </td>
+                                <td className="px-6 py-3.5">
+                                  <span
+                                    className={`px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
+                                      isRefund
+                                        ? 'bg-rose-50 text-rose-700'
+                                        : 'bg-blue-50 text-[#0058be]'
+                                    }`}
+                                  >
+                                    {p.transaction_type || 'charge'}
+                                  </span>
+                                </td>
+                                <td className="px-6 py-3.5 text-[#191c1e]">
+                                  <div className="font-medium">
+                                    {p.plan_name || 'Subscription'}
+                                    {p.invoice_number ? ` • ${p.invoice_number}` : ''}
+                                  </div>
+                                  {isRefund && p.failure_reason && (
+                                    <div className="text-xs text-[#595c5e] mt-0.5">{p.failure_reason}</div>
+                                  )}
+                                </td>
+                                <td className="px-6 py-3.5 text-[#595c5e]">
+                                  {new Date(p.paid_at || p.created_at).toLocaleDateString()}
+                                </td>
+                                <td
+                                  className={`px-6 py-3.5 font-semibold ${
+                                    isRefund ? 'text-rose-700' : 'text-[#191c1e]'
+                                  }`}
+                                >
+                                  {isRefund ? '-' : ''}
+                                  {formatMoney(p.amount, p.currency)}
+                                </td>
+                                <td className="px-6 py-3.5">
+                                  <span
+                                    className={`px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
+                                      p.status === 'completed'
+                                        ? 'bg-emerald-50 text-emerald-700'
+                                        : p.status === 'refunded'
+                                        ? 'bg-amber-50 text-amber-700'
+                                        : p.status === 'failed'
+                                        ? 'bg-red-50 text-red-700'
+                                        : 'bg-gray-100 text-gray-700'
+                                    }`}
+                                  >
+                                    {p.status}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               </div>
             )}
           </>

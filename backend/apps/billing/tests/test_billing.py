@@ -207,3 +207,37 @@ def test_admin_plans_refund_and_revenue_summary(api_client, recruiter_with_compa
     assert refund_res.data["refund"]["transaction_type"] == TransactionType.REFUND
     assert refund_res.data["refund"]["parent_payment"] == payment_id
     assert Payment.objects.get(id=payment_id).status == PaymentStatus.REFUNDED
+    # Default refund without cancel_subscription keeps subscription active
+    assert Payment.objects.get(id=payment_id).subscription.status == SubscriptionStatus.ACTIVE
+
+
+@pytest.mark.django_db
+def test_admin_refund_can_optionally_cancel_subscription(api_client, recruiter_with_company, super_admin):
+    _, company = recruiter_with_company
+    api_client.force_authenticate(user=recruiter_with_company[0])
+    growth = SubscriptionPlan.objects.filter(is_default_free=False).first()
+    assert growth is not None
+    chk = api_client.post(
+        "/api/v1/recruiter/billing/subscription/checkout/",
+        {"plan_id": growth.id, "billing_period": "monthly", "currency": "INR", "gateway": "mock"},
+        format="json",
+    )
+    assert chk.status_code in (200, 201)
+    pay_id = chk.data["payment"]["id"]
+    api_client.post(f"/api/v1/recruiter/billing/payments/{pay_id}/confirm/", {}, format="json")
+
+    api_client.force_authenticate(user=super_admin)
+    refund_res = api_client.post(
+        f"/api/v1/admin/billing/payments/{pay_id}/refund/",
+        {"reason": "Full cancellation", "cancel_subscription": True},
+        format="json",
+    )
+    assert refund_res.status_code == 201
+    sub = Payment.objects.get(id=pay_id).subscription
+    sub.refresh_from_db()
+    assert sub.status == SubscriptionStatus.CANCELLED
+    assert sub.auto_renewal is False
+    assert sub.cancelled_at is not None
+    # Active subscription helper falls back to Free plan
+    active_sub = CompanySubscription.objects.filter(company=company, status=SubscriptionStatus.ACTIVE).first()
+    assert active_sub is None

@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional
 from django.db.models import Q, QuerySet
 
 from apps.candidates.models import CandidateProfile, SeekingStatus
+from shared.storage import resolve_public_file_url
 
 
 def mask_email(email: str) -> str:
@@ -143,7 +144,7 @@ def search_candidates_for_recruiter(
             "candidate_id": profile.id,
             "masked_name": mask_name(user.full_name),
             "masked_email": mask_email(user.email),
-            "profile_picture_url": user.profile_picture_url,
+            "profile_picture_url": resolve_public_file_url(user.profile_picture_url),
             "headline": profile.headline or "",
             "summary": profile.summary or "",
             "current_location": profile.current_location or "",

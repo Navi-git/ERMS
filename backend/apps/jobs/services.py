@@ -488,14 +488,18 @@ def toggle_saved_job(candidate_user, job: Job) -> dict:
 
 def flag_job_for_review(job: Job, user, reason: str, description: str = "") -> Report:
     """Super Admin or User flags a job for moderation review (Decision #7)."""
-    report = Report.objects.create(
-        reporter=user if user and user.is_authenticated else None,
-        target_type="job",
-        target_id=job.id,
-        reason=reason or "Inappropriate or fraudulent listing",
-        title=f"Flagged Job: {job.job_title} at {job.company.name}",
-        description=description,
-        status=ReportStatus.PENDING,
-    )
+    from apps.moderation.services.report_service import notify_admins_new_report
+
+    with transaction.atomic():
+        report = Report.objects.create(
+            reporter=user if user and user.is_authenticated else None,
+            target_type="job",
+            target_id=job.id,
+            reason=reason or "Inappropriate or fraudulent listing",
+            title=f"Flagged Job: {job.job_title} at {job.company.name}",
+            description=description,
+            status=ReportStatus.PENDING,
+        )
+        notify_admins_new_report(report)
     return report
 

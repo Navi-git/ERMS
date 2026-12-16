@@ -5,7 +5,7 @@ from django.utils import timezone
 from apps.accounts.audit import record_audit_log
 from apps.moderation.models import SystemSetting
 from shared.exceptions.api import ApiError
-from shared.storage import save_public_file
+from shared.storage import resolve_public_file_url, save_public_file
 
 DEFAULT_GENERAL_SETTINGS = {
     "platform_name": "TalentBridge",
@@ -25,10 +25,13 @@ def get_general_settings() -> dict:
         row.key: row.value
         for row in SystemSetting.objects.filter(category="general")
     }
-    return {
+    result = {
         key: stored.get(key, default_val)
         for key, default_val in DEFAULT_GENERAL_SETTINGS.items()
     }
+    if result.get("brand_logo_url"):
+        result["brand_logo_url"] = resolve_public_file_url(result["brand_logo_url"]) or ""
+    return result
 
 
 def get_public_settings() -> dict:

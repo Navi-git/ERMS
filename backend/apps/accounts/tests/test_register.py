@@ -109,6 +109,20 @@ class TestValidation:
 
     def test_invalid_email_rejected(self, api):
         assert post(api, candidate(email="not-an-email")).status_code == 400
+        assert post(api, candidate(email=" jane@example.com")).status_code == 400
+        assert post(api, candidate(email="jane doe@example.com")).status_code == 400
+        assert post(api, candidate(email="jane..doe@example.com")).status_code == 400
+        assert post(api, candidate(email="jane!#$@example.com")).status_code == 400
+        assert post(api, candidate(email="jane@localhost")).status_code == 400
+
+    def test_space_and_special_char_validation_for_all_fields(self, api):
+        assert post(api, candidate(password="S3cure Pass!9")).status_code == 400
+        assert post(api, candidate(full_name=" Jane Doe")).status_code == 400
+        assert post(api, candidate(full_name="Jane  Doe")).status_code == 400
+        assert post(api, candidate(full_name="Jane@123")).status_code == 400
+        assert post(api, recruiter(company_name=" Acme Corp")).status_code == 400
+        assert post(api, recruiter(company_name="Acme  Corp")).status_code == 400
+        assert post(api, recruiter(company_name="<script>Acme</script>")).status_code == 400
 
 
 class TestDuplicates:

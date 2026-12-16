@@ -25,6 +25,7 @@ from apps.notifications.models import Notification
 from apps.offers.models import Offer, OfferStatus
 from shared.constants.roles import Role
 from shared.exceptions.api import ApiError
+from shared.storage import resolve_public_file_url
 
 
 def _get_recruiter_company(user) -> Company:
@@ -215,9 +216,9 @@ def get_candidate_dashboard(user) -> dict:
                     "job_id": app.job_id,
                     "job_title": app.job.job_title,
                     "company_name": app.job.company.name,
-                    "company_logo_url": app.job.company.logo_url,
+                    "company_logo_url": resolve_public_file_url(app.job.company.logo_url),
                     "location": app.job.location,
-                    "work_mode": app.job.work_mode.name if app.job.work_mode else None,
+                    "work_mode": app.job.work_mode.value if app.job.work_mode else None,
                     "application_status": app.application_status,
                     "applied_at": app.applied_at.isoformat(),
                 }
@@ -338,7 +339,7 @@ def get_company_dashboard(user) -> dict:
                     ),
                 ),
             )
-            .order_by("-updated_at")[:6]
+            .order_by("-updated_at")[:5]
         )
         for job in role_qs:
             roles.append(
@@ -356,14 +357,18 @@ def get_company_dashboard(user) -> dict:
         # Recent activity from company recruiter's notifications
         recent_activity = [
             {
-                "id": n.id,
-                "type": n.notification_type,
-                "title": n.title,
-                "message": n.message,
-                "link_url": getattr(n, "action_url", None),
-                "created_at": n.created_at.isoformat(),
+                "id": n["id"],
+                "type": n["notification_type"],
+                "title": n["title"],
+                "message": n["message"],
+                "link_url": None,
+                "created_at": n["created_at"].isoformat(),
             }
-            for n in Notification.objects.filter(user=user).order_by("-created_at")[:8]
+            for n in (
+                Notification.objects.filter(user=user)
+                .order_by("-created_at")
+                .values("id", "notification_type", "title", "message", "created_at")[:5]
+            )
         ]
 
         return {
@@ -388,7 +393,12 @@ def get_company_dashboard(user) -> dict:
 # ---------------------------------------------------------------------------
 # 3. Company Hiring Timeline
 # ---------------------------------------------------------------------------
-def get_company_timeline(user, date_str: str = None) -> dict:
+def get_company_timeline(
+    user,
+    date_str: str = None,
+    feed_page: int = 1,
+    feed_page_size: int = 6,
+) -> dict:
     company = _get_recruiter_company(user)
     now = timezone.now()
     tz = timezone.get_current_timezone()
@@ -474,39 +484,65 @@ def get_company_timeline(user, date_str: str = None) -> dict:
         .order_by("applied_at")[:15]
     ]
 
-    # Chronological hiring activity feed (stage moves, interviews, offers)
+    # Chronological hiring activity feed (stage moves & offers), paginated to fetch only needed rows/columns
+    page_size = max(1, min(int(feed_page_size or 6), 20))
+    page = max(1, int(feed_page or 1))
+
+    sp_qs = ApplicationStageProgress.objects.filter(application__job__company=company)
+    off_qs = Offer.objects.filter(application__job__company=company)
+    total_count = sp_qs.count() + off_qs.count()
+    total_pages = max(1, (total_count + page_size - 1) // page_size)
+    if page > total_pages:
+        page = total_pages
+    offset = (page - 1) * page_size
+    fetch_limit = offset + page_size
+
     feed = []
     for sp in (
-        ApplicationStageProgress.objects.filter(application__job__company=company)
-        .select_related("application__candidate__user", "application__job", "job_stage")
-        .order_by("-started_at")[:12]
+        sp_qs.order_by("-started_at")
+        .values(
+            "application_id",
+            "started_at",
+            "job_stage__name",
+            "application__candidate__user__full_name",
+            "application__job__job_title",
+        )[:fetch_limit]
     ):
         feed.append(
             {
                 "kind": "stage_move",
-                "title": f"{sp.application.candidate.user.full_name} moved to {sp.job_stage.name}",
-                "subtitle": sp.application.job.job_title,
-                "timestamp": sp.started_at.isoformat(),
-                "application_id": sp.application_id,
+                "title": f"{sp['application__candidate__user__full_name']} moved to {sp['job_stage__name']}",
+                "subtitle": sp["application__job__job_title"],
+                "timestamp": sp["started_at"].isoformat(),
+                "application_id": sp["application_id"],
             }
         )
 
     for off in (
-        Offer.objects.filter(application__job__company=company)
-        .select_related("application__candidate__user", "application__job")
-        .order_by("-created_at")[:8]
+        off_qs.order_by("-created_at")
+        .values(
+            "application_id",
+            "status",
+            "responded_at",
+            "sent_at",
+            "created_at",
+            "application__candidate__user__full_name",
+            "application__job__job_title",
+        )[:fetch_limit]
     ):
+        ts = off["responded_at"] or off["sent_at"] or off["created_at"]
         feed.append(
             {
                 "kind": "offer",
-                "title": f"Offer ({off.status}) for {off.application.candidate.user.full_name}",
-                "subtitle": off.application.job.job_title,
-                "timestamp": (off.responded_at or off.sent_at or off.created_at).isoformat(),
-                "application_id": off.application_id,
+                "title": f"Offer ({off['status']}) for {off['application__candidate__user__full_name']}",
+                "subtitle": off["application__job__job_title"],
+                "timestamp": ts.isoformat(),
+                "application_id": off["application_id"],
             }
         )
 
     feed.sort(key=lambda item: item["timestamp"], reverse=True)
+    paginated_feed = feed[offset : offset + page_size]
 
     return {
         "selected_date": selected_date.isoformat(),
@@ -516,7 +552,15 @@ def get_company_timeline(user, date_str: str = None) -> dict:
             "unmarked_interviews": unmarked_interviews,
             "unreviewed_applications": unreviewed_apps,
         },
-        "chronological_feed": feed[:20],
+        "chronological_feed": paginated_feed,
+        "chronological_feed_pagination": {
+            "page": page,
+            "page_size": page_size,
+            "total_count": total_count,
+            "total_pages": total_pages,
+            "has_next": page < total_pages,
+            "has_prev": page > 1,
+        },
     }
 
 
@@ -948,7 +992,7 @@ def get_admin_analytics(user, range_key: str = "30d", start_str: str = None, end
             {
                 "id": c.id,
                 "name": c.name,
-                "logo_url": c.logo_url,
+                "logo_url": resolve_public_file_url(c.logo_url),
                 "active_posts": c.active_posts,
                 "applications_count": c.apps_count,
             }

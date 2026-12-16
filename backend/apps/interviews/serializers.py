@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from shared.storage import resolve_public_file_url
 from .models import (
     Interview,
     InterviewParticipant,
@@ -16,7 +17,10 @@ from .models import (
 class InterviewParticipantSerializer(serializers.ModelSerializer):
     display_name = serializers.CharField(read_only=True)
     email = serializers.EmailField(read_only=True)
-    profile_picture_url = serializers.CharField(source="user.profile_picture_url", read_only=True)
+    profile_picture_url = serializers.SerializerMethodField()
+
+    def get_profile_picture_url(self, obj):
+        return resolve_public_file_url(obj.user.profile_picture_url) if obj.user else None
 
     class Meta:
         model = InterviewParticipant
@@ -122,7 +126,7 @@ class RecruiterInterviewListSerializer(serializers.ModelSerializer):
             "full_name": cand_user.full_name,
             "email": cand_user.email,
             "phone": cand_user.phone,
-            "profile_picture_url": cand_user.profile_picture_url,
+            "profile_picture_url": resolve_public_file_url(cand_user.profile_picture_url),
             "headline": getattr(obj.application.candidate, "headline", "") or "",
         }
 
@@ -199,7 +203,10 @@ class SubmitScorecardSerializer(serializers.Serializer):
 class CandidateInterviewSerializer(serializers.ModelSerializer):
     job_title = serializers.CharField(source="job.job_title", read_only=True)
     company_name = serializers.CharField(source="job.company.name", read_only=True)
-    company_logo_url = serializers.CharField(source="job.company.logo_url", read_only=True)
+    company_logo_url = serializers.SerializerMethodField()
+
+    def get_company_logo_url(self, obj):
+        return resolve_public_file_url(obj.job.company.logo_url) if obj.job and obj.job.company else None
     interview_type_display = serializers.CharField(source="get_interview_type_display", read_only=True)
     interviewers = serializers.SerializerMethodField()
     my_response_status = serializers.SerializerMethodField()
@@ -239,7 +246,7 @@ class CandidateInterviewSerializer(serializers.ModelSerializer):
                 "id": p.id,
                 "name": p.display_name,
                 "role": p.get_participant_role_display(),
-                "profile_picture_url": p.user.profile_picture_url if p.user else None,
+                "profile_picture_url": resolve_public_file_url(p.user.profile_picture_url) if p.user else None,
             }
             for p in interviewers
         ]
