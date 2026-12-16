@@ -267,8 +267,12 @@ export const NotificationProvider = ({ children }) => {
             // Ignore close errors during WebSocket error cleanup
           }
         };
+      } catch (err) {
+        console.error('Failed to initialize notification WebSocket:', err);
+      }
+    };
 
-        connectWebSocket();
+    connectWebSocket();
 
         // Re-verify freshness on tab/window visibility switch
         const handleVisibilityChange = () => {
