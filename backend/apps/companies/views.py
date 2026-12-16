@@ -130,6 +130,9 @@ class PublicCompanyDetailView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
+        from apps.jobs.services import record_view_event
+        record_view_event("company", company.id, request.user)
+
         serializer = PublicCompanyDetailSerializer(company, context={"request": request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 

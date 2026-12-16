@@ -390,6 +390,10 @@ class RecruiterApplicationDetailView(APIView):
         # First review hook (Decision #5)
         ApplicationTransitionService.record_first_review(application, request.user)
 
+        # Profile view tracking for candidate analytics
+        from apps.jobs.services import record_view_event
+        record_view_event("profile", application.candidate_id, request.user)
+
         serializer = RecruiterApplicantDetailSerializer(application, context={"request": request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 

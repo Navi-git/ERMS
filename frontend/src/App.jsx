@@ -19,7 +19,9 @@ import AdminUserDetailPage from './pages/admin/AdminUserDetailPage';
 import AdminMasterDataPage from './pages/admin/AdminMasterDataPage';
 import AdminCompanyVerificationQueuePage from './pages/admin/AdminCompanyVerificationQueuePage';
 import AdminCompanyVerificationDetailPage from './pages/admin/AdminCompanyVerificationDetailPage';
-import AdminComingSoonPage from './pages/admin/AdminComingSoonPage';
+import AdminAnalyticsPage from './pages/admin/AdminAnalyticsPage';
+import RecruiterAnalyticsPage from './pages/recruiter/RecruiterAnalyticsPage';
+import RecruiterTimelinePage from './pages/recruiter/RecruiterTimelinePage';
 import AdminRoute from './components/admin/AdminRoute';
 import ProtectedRoute from './components/routes/ProtectedRoute';
 import GuestRoute from './components/routes/GuestRoute';
@@ -127,6 +129,8 @@ export default function App() {
           <Route path="/recruiter/notifications" element={<RecruiterNotificationsPage />} />
           <Route path="/recruiter/messages" element={<RecruiterMessagesPage />} />
           <Route path="/recruiter/subscription" element={<RecruiterSubscriptionPage />} />
+          <Route path="/recruiter/analytics" element={<RecruiterAnalyticsPage />} />
+          <Route path="/recruiter/timeline" element={<RecruiterTimelinePage />} />
           <Route path="/candidate/help" element={<HelpCenterPage audience="candidate" />} />
           <Route path="/recruiter/help" element={<HelpCenterPage audience="recruiter" />} />
 
@@ -151,7 +155,7 @@ export default function App() {
           <Route path="/admin/payments" element={<AdminPaymentsPage />} />
           <Route path="/admin/reports" element={<AdminReportsPage />} />
           <Route path="/admin/reports/:id" element={<AdminReportDetailPage />} />
-          <Route path="/admin/analytics" element={<AdminComingSoonPage />} />
+          <Route path="/admin/analytics" element={<AdminAnalyticsPage />} />
           <Route path="/admin/audit-log" element={<AdminAuditLogsPage />} />
           <Route path="/admin/notifications" element={<AdminNotificationsPage />} />
           <Route path="/admin/settings" element={<AdminSettingsPage />} />

@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "apps.messaging",
     "apps.billing",
     "apps.moderation",
+    "apps.analytics",
 ]
 
 MIDDLEWARE = [
