@@ -111,7 +111,7 @@ export const NotificationProvider = ({ children }) => {
   // Connect WebSocket when authenticated & maintain real-time sync
   useEffect(() => {
     const token = accessToken || localStorage.getItem('erms_access_token');
-    
+
     const closeSocket = () => {
       if (reconnectTimeoutRef.current) {
         clearTimeout(reconnectTimeoutRef.current);
@@ -148,7 +148,7 @@ export const NotificationProvider = ({ children }) => {
       if (
         socketRef.current &&
         (socketRef.current.readyState === WebSocket.OPEN ||
-         socketRef.current.readyState === WebSocket.CONNECTING)
+          socketRef.current.readyState === WebSocket.CONNECTING)
       ) {
         return;
       }
@@ -269,35 +269,27 @@ export const NotificationProvider = ({ children }) => {
         ws.onerror = () => {
           try {
             ws.close();
-<<<<<<< Updated upstream
-          } catch (e) {}
-=======
           } catch {
             // Ignore close errors during WebSocket error cleanup
           }
->>>>>>> Stashed changes
         };
-      } catch (err) {
-        console.error('Failed to initialize notification WebSocket:', err);
-      }
-    };
 
-    connectWebSocket();
+        connectWebSocket();
 
-    // Re-verify freshness on tab/window visibility switch
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && isAuthenticated) {
-        fetchUnreadCount();
-        fetchRecentNotifications();
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
+        // Re-verify freshness on tab/window visibility switch
+        const handleVisibilityChange = () => {
+          if (document.visibilityState === 'visible' && isAuthenticated) {
+            fetchUnreadCount();
+            fetchRecentNotifications();
+          }
+        };
+        document.addEventListener('visibilitychange', handleVisibilityChange);
 
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      closeSocket();
-    };
-  }, [isAuthenticated, accessToken, fetchUnreadCount, fetchRecentNotifications, showToast]);
+        return () => {
+          document.removeEventListener('visibilitychange', handleVisibilityChange);
+          closeSocket();
+        };
+      }, [isAuthenticated, accessToken, fetchUnreadCount, fetchRecentNotifications, showToast]);
 
   return (
     <NotificationContext.Provider
