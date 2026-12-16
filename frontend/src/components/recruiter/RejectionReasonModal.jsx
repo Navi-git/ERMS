@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { X, AlertTriangle, Loader2 } from 'lucide-react';
 
 export default function RejectionReasonModal({ isOpen, onClose, candidateName, onConfirm }) {

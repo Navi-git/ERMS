@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { useSelector } from 'react-redux';
 import { notificationApi } from '../api/notificationApi';
 import { useToast } from './ToastContext';
+import { getWebSocketBaseUrl } from '../utils/wsUrl';
 
 const NotificationContext = createContext(null);
 
@@ -18,7 +19,9 @@ export const NotificationProvider = ({ children }) => {
   const reconnectTimeoutRef = useRef(null);
   const listenersRef = useRef(new Set());
   const userRef = useRef(user);
-  userRef.current = user;
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
 
   // Subscription mechanism for individual pages/components
   const subscribe = useCallback((listener) => {
@@ -34,7 +37,7 @@ export const NotificationProvider = ({ children }) => {
     try {
       const response = await notificationApi.getUnreadCount();
       setUnreadCount(response.data?.unread_count ?? 0);
-    } catch (err) {
+    } catch {
       // Silent fail on background fetch
     }
   }, [isAuthenticated]);
@@ -46,7 +49,7 @@ export const NotificationProvider = ({ children }) => {
       setLoading(true);
       const response = await notificationApi.getNotifications({ page_size: 8 });
       setRecentNotifications(response.data?.results || []);
-    } catch (err) {
+    } catch {
       // Silent fail
     } finally {
       setLoading(false);
@@ -103,7 +106,7 @@ export const NotificationProvider = ({ children }) => {
     try {
       await notificationApi.markAllAsRead();
       showToast('All notifications marked as read', 'success');
-    } catch (err) {
+    } catch {
       showToast('Failed to mark all as read', 'error');
     }
   }, [showToast]);
@@ -111,7 +114,7 @@ export const NotificationProvider = ({ children }) => {
   // Connect WebSocket when authenticated & maintain real-time sync
   useEffect(() => {
     const token = accessToken || localStorage.getItem('erms_access_token');
-    
+
     const closeSocket = () => {
       if (reconnectTimeoutRef.current) {
         clearTimeout(reconnectTimeoutRef.current);
@@ -124,7 +127,7 @@ export const NotificationProvider = ({ children }) => {
         socketRef.current.onmessage = null;
         try {
           socketRef.current.close(1000, 'Cleaning up connection');
-        } catch (e) {
+        } catch {
           // Ignore close errors
         }
         socketRef.current = null;
@@ -148,22 +151,13 @@ export const NotificationProvider = ({ children }) => {
       if (
         socketRef.current &&
         (socketRef.current.readyState === WebSocket.OPEN ||
-         socketRef.current.readyState === WebSocket.CONNECTING)
+          socketRef.current.readyState === WebSocket.CONNECTING)
       ) {
         return;
       }
 
       try {
-        let wsBase = import.meta.env.VITE_WS_URL;
-        if (!wsBase) {
-          if (import.meta.env.VITE_API_URL) {
-            wsBase = import.meta.env.VITE_API_URL.replace(/^http/, 'ws').replace(/\/api\/v1\/?$/, '');
-          } else {
-            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-            const host = window.location.hostname || 'localhost';
-            wsBase = `${protocol}//${host}:8000`;
-          }
-        }
+        const wsBase = getWebSocketBaseUrl();
         const wsUrl = `${wsBase}/ws/notifications/?token=${token}`;
 
         const ws = new WebSocket(wsUrl);
@@ -262,7 +256,7 @@ export const NotificationProvider = ({ children }) => {
         ws.onerror = () => {
           try {
             ws.close();
-          } catch (e) {}
+          } catch { }
         };
       } catch (err) {
         console.error('Failed to initialize notification WebSocket:', err);

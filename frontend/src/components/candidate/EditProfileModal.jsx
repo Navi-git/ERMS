@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, Sparkles, AlertCircle } from 'lucide-react';
+import { useState } from 'react';
+import { X, AlertCircle } from 'lucide-react';
 import MarkdownEditor from '../common/MarkdownEditor';
 
 export default function EditProfileModal({ profile, onClose, onSave }) {

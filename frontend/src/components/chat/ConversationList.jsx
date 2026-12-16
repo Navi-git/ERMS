@@ -1,5 +1,4 @@
-import React from 'react';
-import { Search, MessageSquare, CheckCheck, Check, X } from 'lucide-react';
+import { Search, MessageSquare, X } from 'lucide-react';
 
 function formatChatTime(dateString) {
   if (!dateString) return '';

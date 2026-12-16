@@ -1,10 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   Building2,
-  ArrowLeft,
   ShieldCheck,
-  ShieldAlert,
   Clock,
   CheckCircle2,
   AlertTriangle,
@@ -17,9 +15,6 @@ import {
   History,
   AlertCircle,
   Briefcase,
-  Globe,
-  MapPin,
-  Users,
 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import adminApi from '../../api/adminApi';
@@ -28,7 +23,7 @@ import { useToast } from '../../context/ToastContext';
 
 export default function AdminCompanyVerificationDetailPage() {
   const { id } = useParams();
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
   const { showToast } = useToast();
 
   const [loading, setLoading] = useState(true);
@@ -39,7 +34,7 @@ export default function AdminCompanyVerificationDetailPage() {
   const [rejectionReason, setRejectionReason] = useState('');
   const [approveModalOpen, setApproveModalOpen] = useState(false);
   const [approvalRiskLevel, setApprovalRiskLevel] = useState('LOW');
-  const [approvalRiskScore, setApprovalRiskScore] = useState(5.0);
+  const [approvalRiskScore, _setApprovalRiskScore] = useState(5.0);
   const [approvalSuccessModalOpen, setApprovalSuccessModalOpen] = useState(false);
   const [processingAction, setProcessingAction] = useState(false);
 
@@ -65,7 +60,7 @@ export default function AdminCompanyVerificationDetailPage() {
       } else {
         setInternalNotesList([]);
       }
-    } catch (err) {
+    } catch {
       showToast('Failed to load company verification detail.', 'error');
     } finally {
       setLoading(false);
@@ -83,7 +78,7 @@ export default function AdminCompanyVerificationDetailPage() {
       await adminApi.startCompanyReview(id);
       showToast('Review initiated. Application moved to Under Review.', 'success');
       loadDetail();
-    } catch (err) {
+    } catch {
       showToast('Failed to start review.', 'error');
     } finally {
       setProcessingAction(false);
@@ -146,7 +141,7 @@ export default function AdminCompanyVerificationDetailPage() {
       setInternalNotesList(res.data.notes || []);
       setNoteInput('');
       showToast('Internal note saved.', 'success');
-    } catch (err) {
+    } catch {
       showToast('Failed to save note.', 'error');
     } finally {
       setSavingNote(false);
@@ -164,7 +159,7 @@ export default function AdminCompanyVerificationDetailPage() {
       document.body.appendChild(link);
       link.click();
       link.remove();
-    } catch (err) {
+    } catch {
       showToast('Failed to download document.', 'error');
     }
   };

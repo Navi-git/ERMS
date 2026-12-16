@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   Building2,
@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   ExternalLink,
   Briefcase,
-  Star,
   Edit2,
   ShieldCheck,
   ShieldAlert,
@@ -26,7 +25,7 @@ import MarkdownContent from '../../components/common/MarkdownContent';
 import { formatSalaryRange } from '../../utils/currency';
 
 export default function RecruiterCompanyProfilePage() {
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
   const { showToast } = useToast();
 
   const [company, setCompany] = useState(null);
@@ -37,7 +36,7 @@ export default function RecruiterCompanyProfilePage() {
       setLoading(true);
       const res = await companyApi.getRecruiterCompany();
       setCompany(res.data);
-    } catch (err) {
+    } catch {
       showToast('Failed to load company profile.', 'error');
     } finally {
       setLoading(false);

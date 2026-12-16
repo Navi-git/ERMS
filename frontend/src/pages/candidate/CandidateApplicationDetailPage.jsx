@@ -1,11 +1,9 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
-  Briefcase,
   Building2,
   Calendar,
-  Clock,
   MapPin,
   CheckCircle2,
   XCircle,
@@ -22,7 +20,6 @@ import {
   Video,
   Award,
   ArrowRight,
-  Sparkles,
 } from 'lucide-react';
 import CandidateLayout from '../../layouts/CandidateLayout';
 import applicationApi from '../../api/applicationApi';
@@ -99,7 +96,7 @@ export default function CandidateApplicationDetailPage() {
       } catch {
         // Non-fatal
       }
-    } catch (err) {
+    } catch {
       if (!isSilent) {
         showToast('Application not found or access denied.', 'error');
         navigate('/candidate/applications');
@@ -213,7 +210,7 @@ export default function CandidateApplicationDetailPage() {
       await applicationApi.deleteApplicationMaterial(id, materialId);
       showToast('Material removed.', 'info');
       fetchApplicationDetail();
-    } catch (err) {
+    } catch {
       showToast('Failed to delete material.', 'error');
     }
   };

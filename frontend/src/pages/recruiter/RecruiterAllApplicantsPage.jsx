@@ -1,19 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Users2,
   Search,
-  Filter,
-  Sparkles,
   Calendar,
-  Briefcase,
-  ChevronRight,
-  MoreVertical,
-  CheckCircle2,
   XCircle,
   Clock,
-  Building2,
-  TrendingUp,
   AlertCircle,
   Loader2,
   X,

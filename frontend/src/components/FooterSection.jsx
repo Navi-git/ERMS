@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle, Mail, Phone, X } from 'lucide-react';
+import { CheckCircle, X } from 'lucide-react';
 
 export default function FooterSection() {
   const [isDemoModalOpen, setIsDemoModalOpen] = useState(false);

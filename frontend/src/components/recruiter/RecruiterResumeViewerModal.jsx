@@ -1,13 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   X,
   Download,
   CheckCircle2,
   Plus,
   FileText,
-  Briefcase,
-  GraduationCap,
-  Award,
   Globe,
   Mail,
   Phone,

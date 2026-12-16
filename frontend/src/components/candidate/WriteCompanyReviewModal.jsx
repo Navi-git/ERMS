@@ -1,10 +1,8 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   X,
   Star,
   ShieldCheck,
-  CheckCircle2,
-  Lock,
   AlertCircle,
   EyeOff,
   Send,

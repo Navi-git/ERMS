@@ -1,4 +1,3 @@
-import React from 'react';
 import { IndianRupee, DollarSign, Euro, PoundSterling } from 'lucide-react';
 
 /**

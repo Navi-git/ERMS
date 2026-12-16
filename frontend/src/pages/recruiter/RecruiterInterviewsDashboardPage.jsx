@@ -1,27 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   Calendar,
   Clock,
-  Video,
-  ListFilter,
   LayoutList,
   Kanban,
   Search,
   Plus,
-  ExternalLink,
-  ChevronRight,
   TrendingUp,
-  AlertCircle,
   CheckCircle2,
-  Bell,
-  MoreVertical,
   CalendarCheck2,
   Download,
-  UserCheck,
   RotateCcw,
   XCircle,
-  Sparkles,
   Eye,
 } from 'lucide-react';
 import RecruiterLayout from '../../layouts/RecruiterLayout';

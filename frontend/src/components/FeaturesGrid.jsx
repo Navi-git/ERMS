@@ -1,6 +1,5 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Cpu, BarChart3, CheckCircle, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Cpu } from 'lucide-react';
 import automatedWorkflowsImg from '../assets/automated_workflows.jpg';
 
 export default function FeaturesGrid() {

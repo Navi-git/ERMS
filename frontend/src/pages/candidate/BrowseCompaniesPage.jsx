@@ -1,17 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import {
   Search,
   Building2,
   MapPin,
-  Briefcase,
-  Users,
   CheckCircle2,
   ArrowRight,
   Filter,
   Sparkles,
-  ExternalLink,
   ChevronRight,
   RotateCcw,
 } from 'lucide-react';
@@ -21,7 +18,7 @@ import Pagination from '../../components/common/Pagination';
 import { resolvePhotoUrl } from '../../utils/imageUrl';
 
 export default function BrowseCompaniesPage() {
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
   const { user } = useSelector((state) => state.auth);
 
   const [companies, setCompanies] = useState([]);

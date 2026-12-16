@@ -7,8 +7,6 @@ import {
   ArrowDown,
   Trash2,
   Edit2,
-  Check,
-  AlertCircle,
 } from 'lucide-react';
 
 export default function ConfigureJobStagesModal({

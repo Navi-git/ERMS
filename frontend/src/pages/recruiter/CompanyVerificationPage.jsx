@@ -1,19 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   ShieldCheck,
-  ShieldAlert,
-  Building2,
-  FileCheck2,
   Upload,
-  RefreshCw,
   Clock,
   CheckCircle2,
-  AlertCircle,
   FileText,
-  Lock,
-  ArrowRight,
-  ExternalLink,
   Info,
   ChevronRight,
   Sparkles,
@@ -29,7 +21,7 @@ import masterDataApi from '../../api/masterDataApi';
 import { useToast } from '../../context/ToastContext';
 
 export default function CompanyVerificationPage() {
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
   const { showToast } = useToast();
 
   const [loading, setLoading] = useState(true);
@@ -64,10 +56,13 @@ export default function CompanyVerificationPage() {
   const [trackSearch, setTrackSearch] = useState('');
 
   // Hidden File Input Refs
+  const incorporationInputRef = useRef(null);
+  const taxFormInputRef = useRef(null);
+  const businessLicenseInputRef = useRef(null);
   const fileInputs = {
-    incorporation: useRef(null),
-    tax_form: useRef(null),
-    business_license: useRef(null),
+    incorporation: incorporationInputRef,
+    tax_form: taxFormInputRef,
+    business_license: businessLicenseInputRef,
   };
 
   const getCurrentDraftPayload = () => ({
@@ -122,7 +117,7 @@ export default function CompanyVerificationPage() {
         if (vRes.data.intended_hiring_min) setIntendedHiringMin(vRes.data.intended_hiring_min);
         if (vRes.data.intended_hiring_max) setIntendedHiringMax(vRes.data.intended_hiring_max);
       }
-    } catch (err) {
+    } catch {
       showToast('Failed to load verification status.', 'error');
     } finally {
       if (showLoader) setLoading(false);
@@ -223,7 +218,7 @@ export default function CompanyVerificationPage() {
       document.body.appendChild(link);
       link.click();
       link.remove();
-    } catch (err) {
+    } catch {
       showToast('Failed to download document.', 'error');
     }
   };
@@ -302,7 +297,7 @@ export default function CompanyVerificationPage() {
   const isVerified = isApproved || isReverification;
   const isPending = status === 'PENDING' || status === 'UNDER_REVIEW';
   const isRejected = status === 'REJECTED';
-  const isDraft = status === 'DRAFT';
+  const _isDraft = status === 'DRAFT';
 
   const isReadOnly = (isApproved || isPending) && !isEditing;
   if (isVerified) readiness = 100;
@@ -491,11 +486,10 @@ export default function CompanyVerificationPage() {
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Nexus Dynamics LLC"
                     disabled={isReadOnly}
-                    className={`w-full px-3.5 py-2.5 rounded-xl text-xs transition-colors ${
-                      isReadOnly
-                        ? 'bg-[#f7f9fb] text-[#41474d] border border-[#e0e3e5] cursor-not-allowed'
-                        : 'bg-white border border-[#c3c7cb] text-[#191c1e] focus:outline-none focus:border-[#0058be]'
-                    }`}
+                    className={`w-full px-3.5 py-2.5 rounded-xl text-xs transition-colors ${isReadOnly
+                      ? 'bg-[#f7f9fb] text-[#41474d] border border-[#e0e3e5] cursor-not-allowed'
+                      : 'bg-white border border-[#c3c7cb] text-[#191c1e] focus:outline-none focus:border-[#0058be]'
+                      }`}
                     required
                   />
                 </div>
@@ -509,11 +503,10 @@ export default function CompanyVerificationPage() {
                     onChange={(e) => setWebsiteUrl(e.target.value)}
                     placeholder="nexusdynamics.io"
                     disabled={isReadOnly}
-                    className={`w-full px-3.5 py-2.5 rounded-xl text-xs transition-colors ${
-                      isReadOnly
-                        ? 'bg-[#f7f9fb] text-[#41474d] border border-[#e0e3e5] cursor-not-allowed'
-                        : 'bg-white border border-[#c3c7cb] text-[#191c1e] focus:outline-none focus:border-[#0058be]'
-                    }`}
+                    className={`w-full px-3.5 py-2.5 rounded-xl text-xs transition-colors ${isReadOnly
+                      ? 'bg-[#f7f9fb] text-[#41474d] border border-[#e0e3e5] cursor-not-allowed'
+                      : 'bg-white border border-[#c3c7cb] text-[#191c1e] focus:outline-none focus:border-[#0058be]'
+                      }`}
                   />
                 </div>
 
@@ -528,11 +521,10 @@ export default function CompanyVerificationPage() {
                     onChange={(e) => setRegistrationNumber(e.target.value)}
                     placeholder="CRN-9021849-B"
                     disabled={isReadOnly}
-                    className={`w-full px-3.5 py-2.5 rounded-xl text-xs transition-colors ${
-                      isReadOnly
-                        ? 'bg-[#f7f9fb] text-[#41474d] border border-[#e0e3e5] cursor-not-allowed'
-                        : 'bg-white border border-[#c3c7cb] text-[#191c1e] focus:outline-none focus:border-[#0058be]'
-                    }`}
+                    className={`w-full px-3.5 py-2.5 rounded-xl text-xs transition-colors ${isReadOnly
+                      ? 'bg-[#f7f9fb] text-[#41474d] border border-[#e0e3e5] cursor-not-allowed'
+                      : 'bg-white border border-[#c3c7cb] text-[#191c1e] focus:outline-none focus:border-[#0058be]'
+                      }`}
                     required
                   />
                 </div>
@@ -548,11 +540,10 @@ export default function CompanyVerificationPage() {
                     onChange={(e) => setTaxId(e.target.value)}
                     placeholder="EIN-84-9201948"
                     disabled={isReadOnly}
-                    className={`w-full px-3.5 py-2.5 rounded-xl text-xs transition-colors ${
-                      isReadOnly
-                        ? 'bg-[#f7f9fb] text-[#41474d] border border-[#e0e3e5] cursor-not-allowed'
-                        : 'bg-white border border-[#c3c7cb] text-[#191c1e] focus:outline-none focus:border-[#0058be]'
-                    }`}
+                    className={`w-full px-3.5 py-2.5 rounded-xl text-xs transition-colors ${isReadOnly
+                      ? 'bg-[#f7f9fb] text-[#41474d] border border-[#e0e3e5] cursor-not-allowed'
+                      : 'bg-white border border-[#c3c7cb] text-[#191c1e] focus:outline-none focus:border-[#0058be]'
+                      }`}
                     required
                   />
                 </div>
@@ -564,11 +555,10 @@ export default function CompanyVerificationPage() {
                     value={companySize}
                     onChange={(e) => setCompanySize(e.target.value)}
                     disabled={isReadOnly}
-                    className={`w-full px-3.5 py-2.5 rounded-xl text-xs transition-colors ${
-                      isReadOnly
-                        ? 'bg-[#f7f9fb] text-[#41474d] border border-[#e0e3e5] cursor-not-allowed'
-                        : 'bg-white border border-[#c3c7cb] text-[#191c1e] focus:outline-none focus:border-[#0058be]'
-                    }`}
+                    className={`w-full px-3.5 py-2.5 rounded-xl text-xs transition-colors ${isReadOnly
+                      ? 'bg-[#f7f9fb] text-[#41474d] border border-[#e0e3e5] cursor-not-allowed'
+                      : 'bg-white border border-[#c3c7cb] text-[#191c1e] focus:outline-none focus:border-[#0058be]'
+                      }`}
                   >
                     <option value="1 - 10 employees">1 - 10 employees</option>
                     <option value="11 - 50 employees">11 - 50 employees</option>
@@ -587,11 +577,10 @@ export default function CompanyVerificationPage() {
                     value={industryId}
                     onChange={(e) => setIndustryId(e.target.value)}
                     disabled={isReadOnly}
-                    className={`w-full px-3.5 py-2.5 rounded-xl text-xs transition-colors ${
-                      isReadOnly
-                        ? 'bg-[#f7f9fb] text-[#41474d] border border-[#e0e3e5] cursor-not-allowed'
-                        : 'bg-white border border-[#c3c7cb] text-[#191c1e] focus:outline-none focus:border-[#0058be]'
-                    }`}
+                    className={`w-full px-3.5 py-2.5 rounded-xl text-xs transition-colors ${isReadOnly
+                      ? 'bg-[#f7f9fb] text-[#41474d] border border-[#e0e3e5] cursor-not-allowed'
+                      : 'bg-white border border-[#c3c7cb] text-[#191c1e] focus:outline-none focus:border-[#0058be]'
+                      }`}
                     required
                   >
                     <option value="">Select Category</option>
@@ -614,11 +603,10 @@ export default function CompanyVerificationPage() {
                     onChange={(e) => setHeadquartersAddress(e.target.value)}
                     placeholder="450 Serra Mall, Stanford, CA 94305, United States"
                     disabled={isReadOnly}
-                    className={`w-full px-3.5 py-2.5 rounded-xl text-xs transition-colors ${
-                      isReadOnly
-                        ? 'bg-[#f7f9fb] text-[#41474d] border border-[#e0e3e5] cursor-not-allowed'
-                        : 'bg-white border border-[#c3c7cb] text-[#191c1e] focus:outline-none focus:border-[#0058be]'
-                    }`}
+                    className={`w-full px-3.5 py-2.5 rounded-xl text-xs transition-colors ${isReadOnly
+                      ? 'bg-[#f7f9fb] text-[#41474d] border border-[#e0e3e5] cursor-not-allowed'
+                      : 'bg-white border border-[#c3c7cb] text-[#191c1e] focus:outline-none focus:border-[#0058be]'
+                      }`}
                     required
                   />
                   <p className="text-[11px] text-[#71787e]">
@@ -656,11 +644,10 @@ export default function CompanyVerificationPage() {
                       min={1}
                       placeholder="Min"
                       disabled={isReadOnly}
-                      className={`w-full px-3.5 py-2.5 rounded-xl text-xs transition-colors ${
-                        isReadOnly
-                          ? 'bg-[#f7f9fb] text-[#41474d] border border-[#e0e3e5] cursor-not-allowed'
-                          : 'bg-white border border-[#c3c7cb] text-[#191c1e] focus:outline-none focus:border-[#0058be]'
-                      }`}
+                      className={`w-full px-3.5 py-2.5 rounded-xl text-xs transition-colors ${isReadOnly
+                        ? 'bg-[#f7f9fb] text-[#41474d] border border-[#e0e3e5] cursor-not-allowed'
+                        : 'bg-white border border-[#c3c7cb] text-[#191c1e] focus:outline-none focus:border-[#0058be]'
+                        }`}
                     />
                     <span className="text-xs text-[#71787e]">to</span>
                     <input
@@ -670,11 +657,10 @@ export default function CompanyVerificationPage() {
                       min={1}
                       placeholder="Max"
                       disabled={isReadOnly}
-                      className={`w-full px-3.5 py-2.5 rounded-xl text-xs transition-colors ${
-                        isReadOnly
-                          ? 'bg-[#f7f9fb] text-[#41474d] border border-[#e0e3e5] cursor-not-allowed'
-                          : 'bg-white border border-[#c3c7cb] text-[#191c1e] focus:outline-none focus:border-[#0058be]'
-                      }`}
+                      className={`w-full px-3.5 py-2.5 rounded-xl text-xs transition-colors ${isReadOnly
+                        ? 'bg-[#f7f9fb] text-[#41474d] border border-[#e0e3e5] cursor-not-allowed'
+                        : 'bg-white border border-[#c3c7cb] text-[#191c1e] focus:outline-none focus:border-[#0058be]'
+                        }`}
                     />
                   </div>
                 </div>
@@ -704,13 +690,11 @@ export default function CompanyVerificationPage() {
                           type="button"
                           onClick={() => !isReadOnly && toggleTalentTrack(track.id)}
                           disabled={isReadOnly}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                            isReadOnly ? 'cursor-default' : 'cursor-pointer'
-                          } ${
-                            active
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${isReadOnly ? 'cursor-default' : 'cursor-pointer'
+                            } ${active
                               ? 'bg-[#0058be] text-white shadow-xs'
                               : 'bg-[#f1f4f6] text-[#41474d] hover:bg-[#e0e3e5]'
-                          }`}
+                            }`}
                         >
                           {track.value}
                         </button>
@@ -908,7 +892,7 @@ export default function CompanyVerificationPage() {
                       )}
                       <input
                         type="file"
-                        ref={fileInputs.incorporation}
+                        ref={incorporationInputRef}
                         onChange={(e) => {
                           const file = e.target.files?.[0];
                           if (file) handleFileUpload('incorporation', file);
@@ -995,7 +979,7 @@ export default function CompanyVerificationPage() {
                       )}
                       <input
                         type="file"
-                        ref={fileInputs.tax_form}
+                        ref={taxFormInputRef}
                         onChange={(e) => {
                           const file = e.target.files?.[0];
                           if (file) handleFileUpload('tax_form', file);
@@ -1083,7 +1067,7 @@ export default function CompanyVerificationPage() {
                       )}
                       <input
                         type="file"
-                        ref={fileInputs.business_license}
+                        ref={businessLicenseInputRef}
                         onChange={(e) => {
                           const file = e.target.files?.[0];
                           if (file) handleFileUpload('business_license', file);
@@ -1149,10 +1133,10 @@ export default function CompanyVerificationPage() {
                     {isPending
                       ? 'Application Under Review'
                       : submitting
-                      ? 'Submitting...'
-                      : (isApproved || isReverification)
-                      ? 'Submit for Reverification'
-                      : 'Submit for Review'}
+                        ? 'Submitting...'
+                        : (isApproved || isReverification)
+                          ? 'Submit for Reverification'
+                          : 'Submit for Review'}
                   </span>
                 </button>
               )}

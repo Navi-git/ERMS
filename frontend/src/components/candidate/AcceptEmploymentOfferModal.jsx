@@ -1,5 +1,4 @@
-import React from 'react';
-import { CheckCircle2, X, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, X, ShieldCheck } from 'lucide-react';
 
 export default function AcceptEmploymentOfferModal({
   isOpen,

@@ -1,6 +1,5 @@
-import React from 'react';
 import { useLocation, Link } from 'react-router-dom';
-import { Construction, ArrowLeft, LayoutDashboard, Users, Database } from 'lucide-react';
+import { Construction, LayoutDashboard, Users, Database } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
 
 export default function AdminComingSoonPage() {

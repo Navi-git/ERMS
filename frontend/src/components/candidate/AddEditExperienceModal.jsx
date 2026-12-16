@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { X, AlertCircle } from 'lucide-react';
 import MarkdownEditor from '../common/MarkdownEditor';
 

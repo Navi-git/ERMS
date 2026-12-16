@@ -1,5 +1,4 @@
-import React from 'react';
-import { X, Calendar, Clock, Video, MapPin, Users, BookOpen, CheckCircle, ExternalLink, Copy } from 'lucide-react';
+import { X, Calendar, Clock, Users, BookOpen, CheckCircle, ExternalLink, Copy } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 
 export default function InterviewBriefModal({ isOpen, onClose, interview }) {

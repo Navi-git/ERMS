@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { X, CheckCircle2, UserX } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import interviewApi from '../../api/interviewApi';

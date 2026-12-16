@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Briefcase,
   Plus,
   Search,
-  Filter,
   MoreVertical,
   Edit2,
   Trash2,
@@ -12,12 +11,9 @@ import {
   PauseCircle,
   PlayCircle,
   XCircle,
-  CheckCircle,
   Clock,
-  Users,
   AlertCircle,
   Loader2,
-  Building2,
   Check,
   Send,
 } from 'lucide-react';
@@ -29,7 +25,7 @@ import { useToast } from '../../context/ToastContext';
 import { parseApiError } from '../../utils/apiError';
 
 export default function RecruiterJobPostingsPage() {
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
   const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -60,7 +56,7 @@ export default function RecruiterJobPostingsPage() {
       try {
         const res = await masterDataApi.getCategoryItems('department');
         setDepartments(res.data?.results || res.data || []);
-      } catch (err) {}
+      } catch { /* ignore */ }
     }
     loadDepts();
   }, []);
@@ -83,7 +79,7 @@ export default function RecruiterJobPostingsPage() {
         setSummary(res.data.summary);
       }
       setCurrentPage(page);
-    } catch (err) {
+    } catch {
       showToast('Unable to load job postings.', 'error');
     } finally {
       setLoading(false);
@@ -145,7 +141,7 @@ export default function RecruiterJobPostingsPage() {
       await jobApi.closeJob(jobId);
       showToast('Job closed.', 'success');
       fetchJobs(currentPage);
-    } catch (err) {
+    } catch {
       showToast('Failed to close job.', 'error');
     } finally {
       setActionMenuOpenId(null);

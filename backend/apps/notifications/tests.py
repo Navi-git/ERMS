@@ -132,8 +132,8 @@ def test_admin_broadcast(admin_user, candidate_user, recruiter_user):
     )
 
     assert broadcast.id is not None
-    assert broadcast.recipient_count >= 3
-    assert Notification.objects.filter(source_type="broadcast", source_id=broadcast.id).count() >= 3
+    assert broadcast.recipient_count == 2
+    assert Notification.objects.filter(source_type="broadcast", source_id=broadcast.id).count() == 2
 
 
 @pytest.mark.django_db

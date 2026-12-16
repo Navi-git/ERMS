@@ -1,20 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft,
-  Building2,
-  Briefcase,
-  DollarSign,
   Plus,
   Trash2,
   GitCommit,
-  Check,
   Save,
   Send,
   Loader2,
-  HelpCircle,
   Sparkles,
-  Info,
   AlertCircle,
   X,
 } from 'lucide-react';
@@ -133,7 +127,7 @@ export default function RecruiterCreateJobPage() {
         setExperienceLevels(expRes.data?.results || expRes.data || []);
         setWorkModes(modeRes.data?.results || modeRes.data || []);
         setAvailableSkills(skillRes.data?.results || skillRes.data || []);
-      } catch (err) {
+      } catch {
         // Handled silently
       }
     }

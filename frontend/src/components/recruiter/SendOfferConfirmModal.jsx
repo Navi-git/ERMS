@@ -1,4 +1,3 @@
-import React from 'react';
 import { X, Send, ShieldCheck, Loader2 } from 'lucide-react';
 
 export default function SendOfferConfirmModal({

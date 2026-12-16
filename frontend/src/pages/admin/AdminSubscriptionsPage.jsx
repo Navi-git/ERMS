@@ -1,14 +1,9 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Check,
-  CreditCard,
   Edit3,
   Plus,
   Search,
-  Sparkles,
-  Users,
-  AlertTriangle,
   X,
   Eye,
 } from 'lucide-react';

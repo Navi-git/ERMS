@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { X, User, Briefcase, Check, Sparkles } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { X, User, Briefcase, Check } from 'lucide-react';
 
 export default function EditReportingManagerModal({
   isOpen,

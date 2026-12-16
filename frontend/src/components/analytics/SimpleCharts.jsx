@@ -1,4 +1,3 @@
-import React from 'react';
 
 export function Sparkline({ data = [], color = '#10b981', height = 32 }) {
   if (!data || data.length < 2) {

@@ -1,28 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft,
-  Calendar,
   Clock,
-  DollarSign,
   Download,
   FileText,
   CheckCircle2,
   XCircle,
   ShieldCheck,
-  Building,
   Heart,
   PiggyBank,
   Palmtree,
   Laptop,
-  Briefcase,
-  Users,
-  MessageSquare,
   Award,
-  ChevronRight,
-  ExternalLink,
   Eye,
-  AlertTriangle,
   X,
 } from 'lucide-react';
 import { offerApi } from '../../api/offerApi';

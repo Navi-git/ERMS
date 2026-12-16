@@ -1,19 +1,16 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Briefcase,
   Search,
-  Filter,
   Eye,
   AlertTriangle,
   Download,
   MoreVertical,
-  CheckCircle,
   PauseCircle,
   XCircle,
   PlayCircle,
   Loader2,
-  Building2,
   ShieldAlert,
 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
@@ -25,7 +22,7 @@ import masterDataApi from '../../api/masterDataApi';
 import { useToast } from '../../context/ToastContext';
 
 export default function AdminJobsManagementPage() {
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
   const { showToast } = useToast();
 
   const [activeTab, setActiveTab] = useState('all');
@@ -57,7 +54,7 @@ export default function AdminJobsManagementPage() {
       try {
         const res = await masterDataApi.getCategoryItems('job_category');
         setCategories(res.data?.results || res.data || []);
-      } catch (err) {}
+      } catch { /* ignore */ }
     }
     loadCategories();
   }, []);
@@ -80,7 +77,7 @@ export default function AdminJobsManagementPage() {
         setMetrics(res.data.metrics);
       }
       setCurrentPage(page);
-    } catch (err) {
+    } catch {
       showToast('Unable to load jobs for administration.', 'error');
     } finally {
       setLoading(false);

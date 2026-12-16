@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { X, AlertCircle } from 'lucide-react';
 
 export default function AddEditEducationModal({ initialData, onClose, onSave }) {
