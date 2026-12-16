@@ -8,26 +8,29 @@ import {
   GitCommit,
   Video,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import RecruiterLayout from '../../layouts/RecruiterLayout';
 import analyticsApi from '../../api/analyticsApi';
 
 export default function RecruiterTimelinePage() {
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [feedPage, setFeedPage] = useState(1);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const loadTimeline = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await analyticsApi.getCompanyTimeline(selectedDate);
+      const res = await analyticsApi.getCompanyTimeline(selectedDate, feedPage, 6);
       setData(res.data);
     } catch (err) {
       console.error('Failed to load hiring timeline:', err);
     } finally {
       setLoading(false);
     }
-  }, [selectedDate]);
+  }, [selectedDate, feedPage]);
 
   useEffect(() => {
     loadTimeline();
@@ -39,6 +42,13 @@ export default function RecruiterTimelinePage() {
   const unmarkedInterviews = overdue.unmarked_interviews || [];
   const unreviewedApps = overdue.unreviewed_applications || [];
   const feed = data?.chronological_feed || [];
+  const feedPagination = data?.chronological_feed_pagination || {
+    page: 1,
+    total_pages: 1,
+    total_count: feed.length,
+    has_prev: false,
+    has_next: false,
+  };
 
   return (
     <RecruiterLayout>
@@ -57,7 +67,10 @@ export default function RecruiterTimelinePage() {
             <input
               type="date"
               value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
+              onChange={(e) => {
+                setSelectedDate(e.target.value);
+                setFeedPage(1);
+              }}
               className="px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs font-semibold bg-white"
             />
           </div>
@@ -197,32 +210,66 @@ export default function RecruiterTimelinePage() {
           </div>
 
           <div className="bg-white p-6 rounded-2xl border border-[#e0e3e5] shadow-xs space-y-4">
-            <h2 className="text-sm font-bold text-[#191c1e]">Chronological Hiring Milestones</h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-[#191c1e]">Chronological Hiring Milestones</h2>
+              {feedPagination.total_count > 0 && (
+                <span className="text-[11px] font-semibold text-[#71787e]">
+                  {feedPagination.total_count} total
+                </span>
+              )}
+            </div>
             {feed.length === 0 ? (
               <p className="text-xs text-[#71787e] py-8 text-center bg-[#f7f9fb] rounded-xl">
                 No hiring activity recorded yet.
               </p>
             ) : (
-              <div className="space-y-3">
-                {feed.map((ev, idx) => (
-                  <Link
-                    key={idx}
-                    to={`/recruiter/applications/${ev.application_id}`}
-                    className="flex items-start gap-3 p-3 rounded-xl border border-[#f1f4f6] hover:border-[#0058be]/40 transition-colors"
-                  >
-                    <div className="w-7 h-7 rounded-full bg-blue-50 text-[#0058be] flex items-center justify-center shrink-0 mt-0.5">
-                      <GitCommit className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold text-[#191c1e]">{ev.title}</p>
-                      <p className="text-[11px] text-[#71787e]">{ev.subtitle}</p>
-                    </div>
-                    <span className="text-[11px] text-[#71787e] shrink-0">
-                      {new Date(ev.timestamp).toLocaleDateString()}
+              <>
+                <div className="space-y-3">
+                  {feed.map((ev, idx) => (
+                    <Link
+                      key={idx}
+                      to={`/recruiter/applications/${ev.application_id}`}
+                      className="flex items-start gap-3 p-3 rounded-xl border border-[#f1f4f6] hover:border-[#0058be]/40 transition-colors"
+                    >
+                      <div className="w-7 h-7 rounded-full bg-blue-50 text-[#0058be] flex items-center justify-center shrink-0 mt-0.5">
+                        <GitCommit className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold text-[#191c1e]">{ev.title}</p>
+                        <p className="text-[11px] text-[#71787e]">{ev.subtitle}</p>
+                      </div>
+                      <span className="text-[11px] text-[#71787e] shrink-0">
+                        {new Date(ev.timestamp).toLocaleDateString()}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+                {feedPagination.total_pages > 1 && (
+                  <div className="flex items-center justify-between pt-3 border-t border-[#f1f4f6]">
+                    <span className="text-[11px] text-[#71787e]">
+                      Page {feedPagination.page} of {feedPagination.total_pages}
                     </span>
-                  </Link>
-                ))}
-              </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={!feedPagination.has_prev || loading}
+                        onClick={() => setFeedPage((p) => Math.max(1, p - 1))}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#e0e3e5] text-xs font-semibold text-[#191c1e] hover:bg-slate-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" /> Prev
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!feedPagination.has_next || loading}
+                        onClick={() => setFeedPage((p) => p + 1)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#e0e3e5] text-xs font-semibold text-[#191c1e] hover:bg-slate-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                      >
+                        Next <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>

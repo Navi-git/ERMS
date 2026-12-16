@@ -3,6 +3,7 @@ from apps.companies.models import CompanyBenefit
 from apps.jobs.models import JobBenefit
 from apps.master_data.models import MasterDataItem
 from .models import Offer, OfferAttachment, OfferLetterTemplate, OfferStatus
+from shared.storage import resolve_public_file_url
 
 
 class OfferAttachmentSerializer(serializers.ModelSerializer):
@@ -46,7 +47,7 @@ class RecruiterOfferSerializer(serializers.ModelSerializer):
     is_expired = serializers.BooleanField(read_only=True)
     candidate_name = serializers.CharField(source="application.candidate.user.full_name", read_only=True)
     candidate_email = serializers.CharField(source="application.candidate.user.email", read_only=True)
-    candidate_photo = serializers.CharField(source="application.candidate.user.profile_picture_url", read_only=True)
+    candidate_photo = serializers.SerializerMethodField()
     job_id = serializers.IntegerField(source="application.job_id", read_only=True)
     job_title = serializers.CharField(source="application.job.job_title", read_only=True)
     company_name = serializers.CharField(source="application.job.company.name", read_only=True)
@@ -116,6 +117,9 @@ class RecruiterOfferSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
 
+    def get_candidate_photo(self, obj):
+        return resolve_public_file_url(obj.application.candidate.user.profile_picture_url)
+
     def get_application_ref(self, obj):
         return f"APP-{obj.application_id:04d}"
 
@@ -131,7 +135,10 @@ class CandidateOfferSerializer(serializers.ModelSerializer):
     job_id = serializers.IntegerField(source="application.job_id", read_only=True)
     job_title = serializers.CharField(source="application.job.job_title", read_only=True)
     company_name = serializers.CharField(source="application.job.company.name", read_only=True)
-    company_logo = serializers.CharField(source="application.job.company.logo_url", read_only=True)
+    company_logo = serializers.SerializerMethodField()
+
+    def get_company_logo(self, obj):
+        return resolve_public_file_url(obj.application.job.company.logo_url)
     company_location = serializers.SerializerMethodField()
     company_verified = serializers.SerializerMethodField()
     hiring_team = serializers.SerializerMethodField()

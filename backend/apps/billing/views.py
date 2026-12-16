@@ -606,7 +606,36 @@ class AdminPaymentListView(APIView):
         if search:
             qs = qs.filter(Q(company__name__icontains=search) | Q(gateway_transaction_id__icontains=search))
 
-        return Response({"payments": PaymentSerializer(qs[:100], many=True).data})
+        qs = qs.order_by("-created_at")
+        total_count = qs.count()
+
+        page_param = request.query_params.get("page")
+        page_size_param = request.query_params.get("page_size")
+        try:
+            page_size = max(1, min(int(page_size_param), 100)) if page_size_param else (8 if page_param else 100)
+        except (TypeError, ValueError):
+            page_size = 8 if page_param else 100
+
+        try:
+            page_num = max(1, int(page_param)) if page_param else 1
+        except (TypeError, ValueError):
+            page_num = 1
+
+        total_pages = max(1, (total_count + page_size - 1) // page_size)
+        if page_num > total_pages:
+            page_num = total_pages
+        offset = (page_num - 1) * page_size
+        items = qs[offset : offset + page_size]
+
+        return Response(
+            {
+                "payments": PaymentSerializer(items, many=True).data,
+                "count": total_count,
+                "page": page_num,
+                "page_size": page_size,
+                "total_pages": total_pages,
+            }
+        )
 
 
 class AdminPaymentRefundView(APIView):
@@ -617,7 +646,12 @@ class AdminPaymentRefundView(APIView):
         payment = Payment.objects.filter(id=payment_id).first()
         if not payment:
             raise ApiError(code="payment_not_found", message="Payment not found.", status_code=404)
-        refund = issue_refund(payment, reason=request.data.get("reason", "Admin issued refund"))
+        cancel_sub = bool(request.data.get("cancel_subscription", False))
+        refund = issue_refund(
+            payment,
+            reason=request.data.get("reason", "Admin issued refund"),
+            cancel_subscription=cancel_sub,
+        )
         return Response({"refund": PaymentSerializer(refund).data}, status=status.HTTP_201_CREATED)
 
 

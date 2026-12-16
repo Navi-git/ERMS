@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from apps.master_data.serializers import MasterDataItemSerializer
+from shared.storage import resolve_public_file_url
 from .models import (
     Company,
     CompanyVerification,
@@ -79,6 +80,14 @@ class AdminCompanyVerificationDetailSerializer(serializers.ModelSerializer):
     talent_tracks = serializers.SerializerMethodField()
     verification = serializers.SerializerMethodField()
     documents = serializers.SerializerMethodField()
+    logo_url = serializers.SerializerMethodField()
+    cover_image_url = serializers.SerializerMethodField()
+
+    def get_logo_url(self, obj):
+        return resolve_public_file_url(obj.logo_url)
+
+    def get_cover_image_url(self, obj):
+        return resolve_public_file_url(obj.cover_image_url)
 
     class Meta:
         model = Company

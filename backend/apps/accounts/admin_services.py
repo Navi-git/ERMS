@@ -12,6 +12,7 @@ from django.utils import timezone
 from apps.companies.models import Company
 from shared.constants.roles import Role
 from shared.exceptions.api import ApiError
+from shared.storage import resolve_public_file_url
 
 from .audit import record_audit_log
 from .models import AuditLog, User, UserSecurity
@@ -76,7 +77,7 @@ def list_users(
             "email": u.email,
             "full_name": u.full_name,
             "role": u.role,
-            "profile_picture_url": u.profile_picture_url,
+            "profile_picture_url": resolve_public_file_url(u.profile_picture_url),
             "is_active": u.is_active,
             "is_email_verified": u.is_email_verified,
             "is_suspended": u.suspended_at is not None,
@@ -154,7 +155,7 @@ def get_user_detail(*, user_id):
             "full_name": user.full_name,
             "phone": user.phone,
             "role": user.role,
-            "profile_picture_url": user.profile_picture_url,
+            "profile_picture_url": resolve_public_file_url(user.profile_picture_url),
             "is_active": user.is_active,
             "is_email_verified": user.is_email_verified,
             "suspended_at": user.suspended_at,

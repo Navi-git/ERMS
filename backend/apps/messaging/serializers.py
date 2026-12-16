@@ -2,14 +2,19 @@ from rest_framework import serializers
 from apps.messaging.models import Conversation, ConversationParticipant, Message, MessageAttachment
 from apps.accounts.models import User
 from shared.constants.roles import Role
+from shared.storage import resolve_public_file_url
 
 
 class UserSummarySerializer(serializers.ModelSerializer):
     headline = serializers.SerializerMethodField()
+    profile_picture_url = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         fields = ["id", "full_name", "email", "role", "profile_picture_url", "headline"]
+
+    def get_profile_picture_url(self, obj):
+        return resolve_public_file_url(obj.profile_picture_url)
 
     def get_headline(self, obj):
         if obj.role == Role.CANDIDATE:
@@ -115,7 +120,7 @@ class ConversationDetailSerializer(serializers.ModelSerializer):
             "job_id": job.id,
             "job_title": job.job_title,
             "company_name": company.name if company else "",
-            "company_logo_url": company.logo_url if company else None,
+            "company_logo_url": resolve_public_file_url(company.logo_url) if company else None,
             "application_status": app.application_status,
             "applied_at": app.applied_at,
         }

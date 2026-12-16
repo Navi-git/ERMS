@@ -17,6 +17,7 @@ from apps.companies.models import Company
 from apps.jobs.models import Report, ReportStatus
 from apps.notifications.models import Notification, NotificationType
 from shared.constants.roles import Role
+from shared.storage import resolve_public_file_url
 from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
 
@@ -408,15 +409,19 @@ class MessagingService:
         target_type = "message" if message_id else "conversation"
         target_id = message_id if message_id else conversation_id
 
-        report = Report.objects.create(
-            reporter=reporter,
-            target_type=target_type,
-            target_id=target_id,
-            reason=reason,
-            title=f"Chat Report in Conversation #{conversation_id}",
-            description=description,
-            status=ReportStatus.PENDING,
-        )
+        from apps.moderation.services.report_service import notify_admins_new_report
+
+        with transaction.atomic():
+            report = Report.objects.create(
+                reporter=reporter,
+                target_type=target_type,
+                target_id=target_id,
+                reason=reason,
+                title=f"Chat Report in Conversation #{conversation_id}",
+                description=description,
+                status=ReportStatus.PENDING,
+            )
+            notify_admins_new_report(report)
         return report
 
     @staticmethod
@@ -433,7 +438,7 @@ class MessagingService:
                 "full_name": sender_user.full_name,
                 "email": sender_user.email,
                 "role": sender_user.role,
-                "profile_picture_url": sender_user.profile_picture_url,
+                "profile_picture_url": resolve_public_file_url(sender_user.profile_picture_url),
             } if sender_user else None,
             "message_type": message.message_type,
             "content": message.content,

@@ -319,6 +319,14 @@ def test_help_center_faqs_voting_and_question_conversion(admin_user, candidate_u
     assert q_res.status_code == 201
     q_id = q_res.data["id"]
 
+    # Super admin receives a notification for the new help question
+    from apps.notifications.models import Notification
+    admin_notif = Notification.objects.filter(
+        user=admin_user, source_type="help_question", source_id=q_id
+    ).first()
+    assert admin_notif is not None
+    assert admin_notif.redirect_url == "/admin/help"
+
     # Candidate views own questions
     mine_res = cand_client.get("/api/v1/help/questions/mine/")
     assert mine_res.status_code == 200
@@ -342,6 +350,13 @@ def test_help_center_faqs_voting_and_question_conversion(admin_user, candidate_u
     assert conv_res.status_code == 201
     faq_id = conv_res.data["faq"]["id"]
     assert conv_res.data["question"]["status"] == HelpQuestionStatus.ANSWERED
+
+    # Submitter receives a notification once their question is answered
+    user_notif = Notification.objects.filter(
+        user=candidate_user, source_type="help_question", source_id=q_id
+    ).first()
+    assert user_notif is not None
+    assert user_notif.redirect_url == "/candidate/help"
 
     # Public lists FAQs & votes
     pub_client = APIClient()

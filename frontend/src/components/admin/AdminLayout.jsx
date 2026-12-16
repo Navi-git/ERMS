@@ -24,6 +24,7 @@ import {
 import authApi from '../../api/authApi';
 import adminApi from '../../api/adminApi';
 import jobApi from '../../api/jobApi';
+import { moderationApi } from '../../api/moderationApi';
 import { logout } from '../../store/slices/authSlice';
 import { resolvePhotoUrl } from '../../utils/imageUrl';
 import NotificationDropdown from '../common/NotificationDropdown';
@@ -129,6 +130,38 @@ export default function AdminLayout({ children }) {
   };
 
   const adminAvatar = resolvePhotoUrl(user?.profile_picture_url);
+  const [brandSettings, setBrandSettings] = useState({ platform_name: 'TalentBridge', brand_logo_url: '' });
+
+  useEffect(() => {
+    let active = true;
+    moderationApi
+      .getPublicSettings()
+      .then((res) => {
+        if (active && res.data) {
+          setBrandSettings({
+            platform_name: res.data.platform_name || 'TalentBridge',
+            brand_logo_url: res.data.brand_logo_url || '',
+          });
+        }
+      })
+      .catch(() => {});
+
+    const onBrandUpdated = (e) => {
+      if (e.detail) {
+        setBrandSettings({
+          platform_name: e.detail.platform_name || 'TalentBridge',
+          brand_logo_url: e.detail.brand_logo_url || '',
+        });
+      }
+    };
+    window.addEventListener('erms:brand_settings.updated', onBrandUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener('erms:brand_settings.updated', onBrandUpdated);
+    };
+  }, []);
+
+  const brandLogoUrl = resolvePhotoUrl(brandSettings.brand_logo_url);
 
   return (
     <div className="min-h-screen bg-[#f8f9fb] flex text-[#191c1e]">
@@ -137,9 +170,22 @@ export default function AdminLayout({ children }) {
         <div>
           {/* Logo Branding */}
           <div className="h-16 flex items-center px-6 border-b border-[#f0f2f5]">
-            <Link to="/admin/dashboard" className="flex items-center gap-2">
-              <span className="font-extrabold text-xl tracking-tight text-[#191c1e]">
-                Talent<span className="text-[#0058be]">Bridge</span>
+            <Link to="/admin/dashboard" className="flex items-center gap-2.5 min-w-0">
+              {brandLogoUrl && (
+                <img
+                  src={brandLogoUrl}
+                  alt={brandSettings.platform_name}
+                  className="h-7 w-7 object-contain rounded shrink-0"
+                />
+              )}
+              <span className="font-extrabold text-xl tracking-tight text-[#191c1e] truncate">
+                {brandSettings.platform_name === 'TalentBridge' ? (
+                  <>
+                    Talent<span className="text-[#0058be]">Bridge</span>
+                  </>
+                ) : (
+                  brandSettings.platform_name
+                )}
               </span>
             </Link>
           </div>
@@ -349,7 +395,11 @@ export default function AdminLayout({ children }) {
             <NotificationDropdown />
 
             {/* Profile Pill */}
-            <div className="flex items-center gap-3 pl-3 border-l border-[#e5e8ec]">
+            <Link
+              to="/settings"
+              title="Account Settings & Profile Photo"
+              className="flex items-center gap-3 pl-3 border-l border-[#e5e8ec] hover:opacity-85 transition-opacity"
+            >
               <div className="text-right">
                 <div className="text-xs font-bold text-[#191c1e]">{user?.full_name || 'Admin Central'}</div>
                 <div className="text-[10px] text-[#717680] font-medium uppercase tracking-wider">Super Admin</div>
@@ -374,7 +424,7 @@ export default function AdminLayout({ children }) {
                   </span>
                 )}
               </div>
-            </div>
+            </Link>
           </div>
         </header>
 

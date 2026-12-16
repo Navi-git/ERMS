@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { RotateCcw, Search, Download, CheckCircle2, AlertCircle } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
+import Pagination from '../../components/common/Pagination';
 import { billingApi } from '../../api/billingApi';
 import { useToast } from '../../context/ToastContext';
 import { formatMoney } from '../../utils/currency';
@@ -12,14 +13,18 @@ export default function AdminPaymentsPage() {
   const [payments, setPayments] = useState([]);
   const [filterTab, setFilterTab] = useState('all');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const pageSize = 8;
   const [loading, setLoading] = useState(true);
   const [refundTarget, setRefundTarget] = useState(null);
   const [refundReason, setRefundReason] = useState('Customer requested refund');
+  const [cancelSubscription, setCancelSubscription] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const params = { search };
+      const params = { search, page, page_size: pageSize };
       if (filterTab === 'completed') params.status = 'completed';
       if (filterTab === 'failed') params.status = 'failed';
       if (filterTab === 'refunds') params.transaction_type = 'refund';
@@ -30,12 +35,13 @@ export default function AdminPaymentsPage() {
       ]);
       setSummary(sumRes.data);
       setPayments(payRes.data.payments || []);
+      setTotalCount(payRes.data.count ?? (payRes.data.payments || []).length);
     } catch {
       showToast('Failed to load payments & revenue.', 'error');
     } finally {
       setLoading(false);
     }
-  }, [filterTab, search, showToast]);
+  }, [filterTab, search, page, showToast]);
 
   useEffect(() => {
     loadData();
@@ -45,9 +51,10 @@ export default function AdminPaymentsPage() {
     e.preventDefault();
     if (!refundTarget) return;
     try {
-      await billingApi.adminRefundPayment(refundTarget.id, refundReason);
+      await billingApi.adminRefundPayment(refundTarget.id, refundReason, cancelSubscription);
       showToast('Refund issued successfully.', 'success');
       setRefundTarget(null);
+      setCancelSubscription(false);
       await loadData();
     } catch (err) {
       showToast(err?.response?.data?.message || 'Refund failed.', 'error');
@@ -178,7 +185,10 @@ export default function AdminPaymentsPage() {
               ].map((t) => (
                 <button
                   key={t.id}
-                  onClick={() => setFilterTab(t.id)}
+                  onClick={() => {
+                    setFilterTab(t.id);
+                    setPage(1);
+                  }}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
                     filterTab === t.id ? 'bg-[#191c1e] text-white' : 'text-[#595c5e] hover:bg-gray-100'
                   }`}
@@ -194,7 +204,10 @@ export default function AdminPaymentsPage() {
                 type="text"
                 placeholder="Search company or TX ID..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 className="text-xs focus:outline-none"
               />
             </div>
@@ -252,7 +265,10 @@ export default function AdminPaymentsPage() {
                       <td className="px-5 py-3.5 text-right">
                         {p.transaction_type === 'charge' && p.status === 'completed' && (
                           <button
-                            onClick={() => setRefundTarget(p)}
+                            onClick={() => {
+                              setCancelSubscription(false);
+                              setRefundTarget(p);
+                            }}
                             className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:underline"
                           >
                             <RotateCcw className="w-3.5 h-3.5" /> Refund
@@ -265,6 +281,15 @@ export default function AdminPaymentsPage() {
               </tbody>
             </table>
           </div>
+          {totalCount > pageSize && (
+            <Pagination
+              currentPage={page}
+              totalCount={totalCount}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              itemName="payments"
+            />
+          )}
         </div>
       </div>
 
@@ -286,10 +311,29 @@ export default function AdminPaymentsPage() {
                 className="w-full px-3 py-2 border border-[#e0e3e5] rounded-lg text-sm"
               />
             </div>
+            {refundTarget.subscription && (
+              <label className="flex items-start gap-2.5 p-3 rounded-lg bg-[#f7f9fb] border border-[#e0e3e5] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={cancelSubscription}
+                  onChange={(e) => setCancelSubscription(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-[#c6c6cd] text-red-600 focus:ring-red-600"
+                />
+                <span className="text-xs text-[#191c1e] leading-snug">
+                  <span className="font-semibold block">Also cancel active subscription</span>
+                  <span className="text-[#595c5e]">
+                    Leave unchecked for duplicate-payment refunds; check to stop the paid plan and revert to Free.
+                  </span>
+                </span>
+              </label>
+            )}
             <div className="flex justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setRefundTarget(null)}
+                onClick={() => {
+                  setRefundTarget(null);
+                  setCancelSubscription(false);
+                }}
                 className="px-4 py-2 text-xs font-semibold text-[#595c5e]"
               >
                 Cancel

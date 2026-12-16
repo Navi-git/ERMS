@@ -7,6 +7,7 @@ from apps.applications.models import (
 )
 from apps.applications.services.ats_service import AtsMatchService
 from apps.candidates.models import CandidateProfile, Resume, Experience, Education, CandidateSkill
+from shared.storage import resolve_public_file_url
 
 
 class ApplicationMaterialSerializer(serializers.ModelSerializer):
@@ -95,7 +96,10 @@ class CandidateApplicationListSerializer(serializers.ModelSerializer):
     job_id = serializers.IntegerField(source="job.id", read_only=True)
     job_title = serializers.CharField(source="job.job_title", read_only=True)
     company_name = serializers.CharField(source="job.company.name", read_only=True)
-    company_logo = serializers.CharField(source="job.company.logo_url", read_only=True)
+    company_logo = serializers.SerializerMethodField()
+
+    def get_company_logo(self, obj):
+        return resolve_public_file_url(obj.job.company.logo_url) if obj.job and obj.job.company else None
     location = serializers.CharField(source="job.location", read_only=True)
     employment_type = serializers.CharField(source="job.employment_type", read_only=True)
     department = serializers.CharField(source="job.department.value", default="", read_only=True)
@@ -240,7 +244,7 @@ class RecruiterApplicantListSerializer(serializers.ModelSerializer):
             "user_id": user.id if user else None,
             "full_name": user.full_name if user else "Candidate",
             "email": user.email if user else "",
-            "profile_picture_url": getattr(user, "profile_picture_url", ""),
+            "profile_picture_url": resolve_public_file_url(getattr(user, "profile_picture_url", "")) or "",
             "headline": getattr(prof, "headline", ""),
             "location": getattr(prof, "location", ""),
         }
@@ -337,7 +341,7 @@ class RecruiterApplicantDetailSerializer(RecruiterApplicantListSerializer):
             "full_name": user.full_name if user else "Candidate",
             "email": user.email if user else "",
             "phone_number": getattr(prof, "phone_number", ""),
-            "profile_picture_url": getattr(user, "profile_picture_url", ""),
+            "profile_picture_url": resolve_public_file_url(getattr(user, "profile_picture_url", "")) or "",
             "headline": getattr(prof, "headline", ""),
             "bio": getattr(prof, "bio", ""),
             "location": getattr(prof, "location", ""),

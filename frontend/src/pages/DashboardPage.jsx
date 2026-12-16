@@ -45,19 +45,27 @@ export default function DashboardPage() {
       dispatch(setUser(response.data));
 
       if (response.data?.role === 'candidate') {
-        const [profRes, dashRes] = await Promise.all([
+        const [profRes, dashRes] = await Promise.allSettled([
           candidateApi.getProfile(),
           analyticsApi.getCandidateDashboard(),
         ]);
-        setCandidateProfile(profRes.data);
-        setCandidateDash(dashRes.data);
+        if (profRes.status === 'fulfilled') {
+          setCandidateProfile(profRes.value.data);
+        }
+        if (dashRes.status === 'fulfilled') {
+          setCandidateDash(dashRes.value.data);
+        }
       } else if (response.data?.role === 'recruiter') {
-        const [dashRes, compRes] = await Promise.all([
+        const [dashRes, compRes] = await Promise.allSettled([
           analyticsApi.getCompanyDashboard(),
           companyApi.getRecruiterCompany(),
         ]);
-        setCompanyDash(dashRes.data);
-        setCompany(compRes.data || null);
+        if (dashRes.status === 'fulfilled') {
+          setCompanyDash(dashRes.value.data);
+        }
+        if (compRes.status === 'fulfilled') {
+          setCompany(compRes.value.data || null);
+        }
       }
     } catch (err) {
       console.error('Failed to load dashboard:', err);
@@ -455,7 +463,7 @@ export default function DashboardPage() {
             </div>
             {activeRoles.length > 0 ? (
               <div className="divide-y divide-[#f1f4f6]">
-                {activeRoles.map((job) => (
+                {activeRoles.slice(0, 5).map((job) => (
                   <div key={job.id} className="py-3.5 flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <Link
@@ -518,7 +526,7 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div className="space-y-3 text-xs">
-                {recentActivity.map((act) => (
+                {recentActivity.slice(0, 5).map((act) => (
                   <div
                     key={act.id}
                     onClick={() => act.link_url && navigate(act.link_url)}

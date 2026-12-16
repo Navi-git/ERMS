@@ -43,13 +43,26 @@ class CompanyDashboardView(APIView):
 
 
 class CompanyTimelineView(APIView):
-    """GET /api/v1/analytics/company/timeline/?date=YYYY-MM-DD"""
+    """GET /api/v1/analytics/company/timeline/?date=YYYY-MM-DD&feed_page=1&feed_page_size=6"""
 
     permission_classes = [IsAuthenticated, IsRecruiterRole]
 
     def get(self, request):
         date_str = request.query_params.get("date")
-        data = services.get_company_timeline(request.user, date_str=date_str)
+        try:
+            feed_page = int(request.query_params.get("feed_page", 1))
+        except (TypeError, ValueError):
+            feed_page = 1
+        try:
+            feed_page_size = int(request.query_params.get("feed_page_size", 6))
+        except (TypeError, ValueError):
+            feed_page_size = 6
+        data = services.get_company_timeline(
+            request.user,
+            date_str=date_str,
+            feed_page=feed_page,
+            feed_page_size=feed_page_size,
+        )
         return Response(data, status=status.HTTP_200_OK)
 
 

@@ -14,6 +14,7 @@ from apps.candidates.models import (
     SeekingStatus, 
 )
 from apps.candidates.services.profile_service import calculate_completeness
+from shared.storage import resolve_public_file_url
 
 
 class UserPublicSerializer(serializers.Serializer):
@@ -21,7 +22,11 @@ class UserPublicSerializer(serializers.Serializer):
     email = serializers.EmailField(read_only=True)
     full_name = serializers.CharField(read_only=True)
     phone = serializers.CharField(read_only=True)
-    profile_picture_url = serializers.CharField(read_only=True)
+    profile_picture_url = serializers.SerializerMethodField()
+
+    def get_profile_picture_url(self, obj):
+        url = obj.get("profile_picture_url") if isinstance(obj, dict) else getattr(obj, "profile_picture_url", None)
+        return resolve_public_file_url(url)
 
 
 class ResumeAnalysisSerializer(serializers.ModelSerializer):

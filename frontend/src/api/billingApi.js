@@ -51,8 +51,11 @@ export const billingApi = {
     axiosClient.patch(`/admin/billing/subscriptions/companies/${companyId}/`, { action }),
 
   adminGetPayments: (params) => axiosClient.get('/admin/billing/payments/', { params }),
-  adminRefundPayment: (paymentId, reason) =>
-    axiosClient.post(`/admin/billing/payments/${paymentId}/refund/`, { reason }),
+  adminRefundPayment: (paymentId, reason, cancelSubscription = false) =>
+    axiosClient.post(`/admin/billing/payments/${paymentId}/refund/`, {
+      reason,
+      cancel_subscription: cancelSubscription,
+    }),
   adminGetInvoices: () => axiosClient.get('/admin/billing/invoices/'),
   adminDownloadInvoicePdf: (invoiceId) =>
     axiosClient.get(`/admin/billing/invoices/${invoiceId}/pdf/`, { responseType: 'blob' }),

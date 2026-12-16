@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from apps.master_data.serializers import MasterDataItemSerializer
+from shared.storage import resolve_public_file_url
 from .models import (
     Company,
     CompanyBenefit,
@@ -51,8 +52,16 @@ class CreateCompanyReviewSerializer(serializers.Serializer):
 
 class PublicCompanyListSerializer(serializers.ModelSerializer):
     industry = MasterDataItemSerializer(read_only=True)
+    logo_url = serializers.SerializerMethodField()
+    cover_image_url = serializers.SerializerMethodField()
     open_roles_count = serializers.SerializerMethodField()
     rating_average = serializers.SerializerMethodField()
+
+    def get_logo_url(self, obj):
+        return resolve_public_file_url(obj.logo_url)
+
+    def get_cover_image_url(self, obj):
+        return resolve_public_file_url(obj.cover_image_url)
 
     class Meta:
         model = Company
@@ -87,7 +96,15 @@ class PublicCompanyListSerializer(serializers.ModelSerializer):
 
 class PublicCompanyDetailSerializer(serializers.ModelSerializer):
     industry = MasterDataItemSerializer(read_only=True)
+    logo_url = serializers.SerializerMethodField()
+    cover_image_url = serializers.SerializerMethodField()
     benefits = serializers.SerializerMethodField()
+
+    def get_logo_url(self, obj):
+        return resolve_public_file_url(obj.logo_url)
+
+    def get_cover_image_url(self, obj):
+        return resolve_public_file_url(obj.cover_image_url)
     talent_tracks = serializers.SerializerMethodField()
     reviews = serializers.SerializerMethodField()
     reviews_summary = serializers.SerializerMethodField()

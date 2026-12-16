@@ -11,6 +11,7 @@ from apps.companies.models import Company
 from apps.jobs.models import Job, JobStatus, Report, ReportStatus
 from apps.messaging.models import Message
 from apps.moderation.models import ReportActivity, ReportActivityType
+from apps.notifications.models import NotificationType
 from apps.notifications.services import notification_service
 from shared.constants.roles import Role
 from shared.exceptions.api import ApiError
@@ -95,6 +96,31 @@ def _resolve_target_owner_user(target_type: str, target_id: int):
     return None
 
 
+def notify_admins_new_report(report: Report) -> None:
+    """Create and push a real-time notification to active super admins for a new report."""
+    reporter_label = "Anonymous"
+    if report.reporter:
+        reporter_label = report.reporter.full_name or report.reporter.email
+
+    summary = report.title or report.reason or f"Reported {report.target_type} #{report.target_id}"
+    preview = summary if len(summary) <= 120 else f"{summary[:117]}..."
+
+    admins = User.objects.filter(role=Role.SUPER_ADMIN, is_active=True)
+    if report.reporter_id:
+        admins = admins.exclude(id=report.reporter_id)
+
+    for admin in admins:
+        notification_service.notify(
+            user=admin,
+            notification_type=NotificationType.SYSTEM,
+            title=f"New {report.target_type.title()} Report",
+            message=f"{reporter_label}: {preview}",
+            redirect_url=f"/admin/reports/{report.id}",
+            source_type="report",
+            source_id=report.id,
+        )
+
+
 def create_report(
     *,
     reporter,
@@ -164,6 +190,8 @@ def create_report(
                 },
                 request=request,
             )
+
+            notify_admins_new_report(report)
     except IntegrityError:
         raise ApiError("duplicate_report", "You already have an open report for this item.", 409)
 
@@ -340,6 +368,8 @@ def resolve_report(*, admin_user, report_id: int, action: str, note: str = "", r
                 reason=clean_note or f"Suspended via Report #{report.id}: {report.reason}",
                 request=request,
             )
+
+            notify_admins_new_report(report)
         elif action == "delete_message":
             if report.target_type != "message":
                 raise ApiError("invalid_target_for_action", "Action 'delete_message' only applies to message reports.", 400)
@@ -434,7 +464,7 @@ def get_target_snapshot(report: Report) -> dict:
                         "company_name": job.company.name if job.company else None,
                         "company_suspended": bool(job.company and job.company.suspended_at),
                         "location": job.location,
-                        "work_mode": job.work_mode.name if job.work_mode else None,
+                        "work_mode": job.work_mode.value if job.work_mode else None,
                         "employment_type": job.employment_type,
                         "salary_min": str(job.salary_min) if job.salary_min is not None else None,
                         "salary_max": str(job.salary_max) if job.salary_max is not None else None,
@@ -450,7 +480,7 @@ def get_target_snapshot(report: Report) -> dict:
                 {
                     "exists": True,
                     "title": company.name,
-                    "subtitle": company.industry.name if company.industry else "Company Profile",
+                    "subtitle": company.industry.value if company.industry else "Company Profile",
                     "status": "suspended" if company.suspended_at else company.verification_status,
                     "details": {
                         "website": company.website_url,

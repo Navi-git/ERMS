@@ -56,8 +56,10 @@ export default function AdminHelpCenterPage() {
     is_published: true,
   });
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
+  const fetchData = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) {
+      setLoading(true);
+    }
     try {
       const [faqRes, qRes] = await Promise.all([
         moderationApi.getAdminFaqs({
@@ -73,14 +75,26 @@ export default function AdminHelpCenterPage() {
       if (faqRes.data.metrics) setMetrics(faqRes.data.metrics);
       setQuestions(qRes.data || []);
     } catch (err) {
-      showToast(err.response?.data?.message || 'Failed to load Help Center data.', 'error');
+      if (!silent) {
+        showToast(err.response?.data?.message || 'Failed to load Help Center data.', 'error');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, [audienceFilter, search, showToast]);
 
   useEffect(() => {
     fetchData();
+  }, [fetchData]);
+
+  useEffect(() => {
+    const handleNewQuestion = () => {
+      fetchData({ silent: true });
+    };
+    window.addEventListener('erms:help_question.created', handleNewQuestion);
+    return () => window.removeEventListener('erms:help_question.created', handleNewQuestion);
   }, [fetchData]);
 
   const openNewFaqModal = () => {
@@ -328,23 +342,45 @@ export default function AdminHelpCenterPage() {
                           </span>
                         </td>
                         <td className="py-3.5 px-4 text-right whitespace-nowrap space-x-2">
-                          {q.status === 'open' && (
+                          {q.status === 'open' ? (
                             <>
                               <button
                                 onClick={() => openConvertModal(q)}
-                                className="px-2.5 py-1 text-xs font-medium text-[#0058be] bg-blue-50 hover:bg-blue-100 rounded-md inline-flex items-center gap-1"
+                                className="px-2.5 py-1 text-xs font-medium text-[#0058be] bg-blue-50 hover:bg-blue-100 rounded-md inline-flex items-center gap-1 cursor-pointer"
                               >
                                 <Sparkles className="w-3.5 h-3.5" />
                                 Convert to FAQ
                               </button>
                               <button
                                 onClick={() => handleDismissQuestion(q.id)}
-                                className="px-2.5 py-1 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-md inline-flex items-center gap-1"
+                                className="px-2.5 py-1 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-md inline-flex items-center gap-1 cursor-pointer"
                               >
                                 <XCircle className="w-3.5 h-3.5" />
                                 Close
                               </button>
                             </>
+                          ) : q.status === 'answered' ? (
+                            (() => {
+                              const linked = faqs.find((f) => f.id === q.linked_faq_id);
+                              return (
+                                <button
+                                  onClick={() => (linked ? openEditFaqModal(linked) : setActiveTab('faqs'))}
+                                  className="px-2.5 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-md inline-flex items-center gap-1 cursor-pointer"
+                                  title={q.linked_faq_question || 'View linked FAQ'}
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  {linked ? 'Edit Linked FAQ' : 'View FAQs'}
+                                </button>
+                              );
+                            })()
+                          ) : (
+                            <button
+                              onClick={() => openConvertModal(q)}
+                              className="px-2.5 py-1 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-md inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <Sparkles className="w-3.5 h-3.5" />
+                              Convert to FAQ
+                            </button>
                           )}
                         </td>
                       </tr>

@@ -9,7 +9,7 @@ from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.files.storage import default_storage
-from shared.storage import delete_public_file_by_url, save_public_file
+from shared.storage import delete_public_file_by_url, resolve_public_file_url, save_public_file
 from django.utils import timezone
 
 from shared.exceptions.api import ApiError
@@ -30,7 +30,7 @@ def get_profile(user):
         "email": user.email,
         "full_name": user.full_name,
         "phone": user.phone,
-        "profile_picture_url": user.profile_picture_url,
+        "profile_picture_url": resolve_public_file_url(user.profile_picture_url),
         "role": user.role,
         "is_email_verified": user.is_email_verified,
         "has_password": user.has_usable_password(),

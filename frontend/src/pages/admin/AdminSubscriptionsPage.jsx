@@ -8,6 +8,7 @@ import {
   Eye,
 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
+import Pagination from '../../components/common/Pagination';
 import { billingApi } from '../../api/billingApi';
 import { useToast } from '../../context/ToastContext';
 import { CURRENCY_META, formatMoney } from '../../utils/currency';
@@ -46,6 +47,9 @@ export default function AdminSubscriptionsPage() {
   const [subs, setSubs] = useState([]);
   const [kpis, setKpis] = useState({ total_mrr: '0', active_plans: 0, enterprise_count: 0, at_risk_count: 0 });
   const [payments, setPayments] = useState([]);
+  const [paymentsPage, setPaymentsPage] = useState(1);
+  const [paymentsTotalCount, setPaymentsTotalCount] = useState(0);
+  const paymentsPageSize = 8;
   const [revSummary, setRevSummary] = useState(null);
 
   const [search, setSearch] = useState('');
@@ -60,20 +64,21 @@ export default function AdminSubscriptionsPage() {
       const [plansRes, subsRes, payRes, revRes] = await Promise.all([
         billingApi.adminGetPlans(currency),
         billingApi.adminGetSubscriptions({ search }),
-        billingApi.adminGetPayments({}),
+        billingApi.adminGetPayments({ page: paymentsPage, page_size: paymentsPageSize }),
         billingApi.adminGetRevenueSummary(),
       ]);
       setPlans(plansRes.data.plans || []);
       setSubs(subsRes.data.subscriptions || []);
       setKpis(subsRes.data.kpis || {});
       setPayments(payRes.data.payments || []);
+      setPaymentsTotalCount(payRes.data.count ?? (payRes.data.payments || []).length);
       setRevSummary(revRes.data);
     } catch {
       showToast('Failed to load admin subscriptions data.', 'error');
     } finally {
       setLoading(false);
     }
-  }, [currency, search, showToast]);
+  }, [currency, search, paymentsPage, showToast]);
 
   useEffect(() => {
     loadData();
@@ -379,24 +384,41 @@ export default function AdminSubscriptionsPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#e0e3e5]">
-                        {payments.slice(0, 20).map((p) => (
-                          <tr key={p.id}>
-                            <td className="px-5 py-3 font-mono text-xs">{p.gateway_transaction_id || `#${p.id}`}</td>
-                            <td className="px-5 py-3">
-                              <p className="font-semibold text-[#191c1e]">{p.company_name}</p>
-                              <p className="text-xs text-[#595c5e]">{p.plan_name}</p>
-                            </td>
-                            <td className="px-5 py-3 font-semibold">{formatMoney(p.amount, p.currency)}</td>
-                            <td className="px-5 py-3">
-                              <span className="px-2 py-0.5 rounded-full text-xs font-semibold capitalize bg-gray-100">
-                                {p.status}
-                              </span>
+                        {payments.length === 0 ? (
+                          <tr>
+                            <td colSpan={4} className="px-5 py-8 text-center text-[#595c5e]">
+                              No subscription payments found.
                             </td>
                           </tr>
-                        ))}
+                        ) : (
+                          payments.map((p) => (
+                            <tr key={p.id}>
+                              <td className="px-5 py-3 font-mono text-xs">{p.gateway_transaction_id || `#${p.id}`}</td>
+                              <td className="px-5 py-3">
+                                <p className="font-semibold text-[#191c1e]">{p.company_name}</p>
+                                <p className="text-xs text-[#595c5e]">{p.plan_name}</p>
+                              </td>
+                              <td className="px-5 py-3 font-semibold">{formatMoney(p.amount, p.currency)}</td>
+                              <td className="px-5 py-3">
+                                <span className="px-2 py-0.5 rounded-full text-xs font-semibold capitalize bg-gray-100">
+                                  {p.status}
+                                </span>
+                              </td>
+                            </tr>
+                          ))
+                        )}
                       </tbody>
                     </table>
                   </div>
+                  {paymentsTotalCount > paymentsPageSize && (
+                    <Pagination
+                      currentPage={paymentsPage}
+                      totalCount={paymentsTotalCount}
+                      pageSize={paymentsPageSize}
+                      onPageChange={setPaymentsPage}
+                      itemName="payments"
+                    />
+                  )}
                 </div>
               </div>
             )}

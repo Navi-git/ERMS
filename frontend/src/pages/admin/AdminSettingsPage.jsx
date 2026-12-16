@@ -3,6 +3,7 @@ import { UploadCloud, Save, RotateCcw, Loader2, ShieldCheck, Trash2 } from 'luci
 import AdminLayout from '../../components/admin/AdminLayout';
 import { moderationApi } from '../../api/moderationApi';
 import { useToast } from '../../context/ToastContext';
+import { resolvePhotoUrl } from '../../utils/imageUrl';
 
 const TIMEZONES = [
   'UTC',
@@ -41,7 +42,7 @@ export default function AdminSettingsPage() {
         const res = await moderationApi.getAdminGeneralSettings();
         setForm(res.data);
         setInitialState(res.data);
-        setLogoPreview(res.data.brand_logo_url || '');
+        setLogoPreview(resolvePhotoUrl(res.data.brand_logo_url) || '');
       } catch (err) {
         showToast(err.response?.data?.message || 'Failed to load settings.', 'error');
       } finally {
@@ -69,6 +70,7 @@ export default function AdminSettingsPage() {
     setLogoFile(file);
     setRemoveLogo(false);
     setLogoPreview(URL.createObjectURL(file));
+    e.target.value = '';
   };
 
   const handleDiscard = () => {
@@ -76,7 +78,7 @@ export default function AdminSettingsPage() {
     setForm(initialState);
     setLogoFile(null);
     setRemoveLogo(false);
-    setLogoPreview(initialState.brand_logo_url || '');
+    setLogoPreview(resolvePhotoUrl(initialState.brand_logo_url) || '');
   };
 
   const handleSave = async (e) => {
@@ -99,7 +101,8 @@ export default function AdminSettingsPage() {
       setInitialState(res.data);
       setLogoFile(null);
       setRemoveLogo(false);
-      setLogoPreview(res.data.brand_logo_url || '');
+      setLogoPreview(resolvePhotoUrl(res.data.brand_logo_url) || '');
+      window.dispatchEvent(new CustomEvent('erms:brand_settings.updated', { detail: res.data }));
       showToast('General settings saved.', 'success');
     } catch (err) {
       showToast(err.response?.data?.message || 'Failed to save settings.', 'error');
