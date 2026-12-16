@@ -1,17 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Briefcase,
   Search,
   Building2,
-  MapPin,
   Calendar,
-  Clock,
   ArrowRight,
-  Filter,
-  CheckCircle2,
-  XCircle,
-  AlertCircle,
   ChevronRight,
   Loader2,
 } from 'lucide-react';

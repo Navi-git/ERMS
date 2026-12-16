@@ -45,7 +45,7 @@ class TestMe:
         Company.objects.create(name="Acme", admin_user=user)
         access, _ = login_tokens(api)
         auth(api, access)
-        assert api.get(reverse("accounts:me")).data["company"]["verification_status"] == "PENDING"
+        assert api.get(reverse("accounts:me")).data["company"]["verification_status"] == "DRAFT"
 
     def test_garbage_token_rejected(self, api):
         auth(api, "not-a-token")

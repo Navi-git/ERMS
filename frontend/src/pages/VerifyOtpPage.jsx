@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ShieldCheck, ArrowRight, RefreshCw, AlertCircle, CheckCircle } from 'lucide-react';
 import authApi from '../api/authApi';
@@ -93,7 +93,7 @@ export default function VerifyOtpPage() {
       setOtp(['', '', '', '', '', '']);
       inputRefs.current[0]?.focus();
       setTimeout(() => setSuccessMessage(''), 4000);
-    } catch (err) {
+    } catch {
       setErrorMessage('Could not resend OTP. Please try again.');
     } finally {
       setResending(false);

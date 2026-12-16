@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, Send, Users, ShieldAlert, Sparkles, Check } from 'lucide-react';
+import { useState } from 'react';
+import { X, Send } from 'lucide-react';
 import { notificationApi } from '../../api/notificationApi';
 import { useToast } from '../../context/ToastContext';
 

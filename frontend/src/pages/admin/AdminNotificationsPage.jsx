@@ -10,14 +10,11 @@ import {
   CheckCircle2,
   Clock,
   AlertTriangle,
-  ShieldAlert,
   Server,
-  Activity,
   ChevronLeft,
   ChevronRight,
   TrendingUp,
   Inbox,
-  Filter,
 } from 'lucide-react';
 
 export default function AdminNotificationsPage() {
@@ -60,7 +57,7 @@ export default function AdminNotificationsPage() {
       }
       setTotalCount(data?.count || 0);
       setTotalPages(Math.ceil((data?.count || 0) / 8) || 1);
-    } catch (err) {
+    } catch {
       if (!isSilent) showToast('Failed to load admin broadcasts', 'error');
     } finally {
       if (!isSilent) setLoading(false);

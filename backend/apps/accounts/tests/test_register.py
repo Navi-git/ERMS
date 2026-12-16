@@ -135,8 +135,11 @@ class TestDuplicates:
         assert User.objects.count() == 1
 
     def test_unverified_re_registration_refreshes_pending_without_conflict(self, api):
+        from django.core.cache import cache
+
         post(api, candidate())
         assert not User.objects.exists()
+        cache.delete("otp:cooldown:email_verification:jane@example.com")
         r = post(api, candidate())
         assert r.status_code == 201
         assert not User.objects.exists()

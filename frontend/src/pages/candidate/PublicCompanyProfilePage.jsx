@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import {
@@ -12,13 +12,8 @@ import {
   Briefcase,
   Star,
   Heart,
-  Share2,
   ArrowLeft,
-  ShieldCheck,
-  Award,
-  ChevronRight,
   Info,
-  Clock,
   Sparkles,
   Flag,
 } from 'lucide-react';
@@ -39,7 +34,7 @@ export default function PublicCompanyProfilePage() {
 
   const [company, setCompany] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [activeReviewTab, setActiveReviewTab] = useState('ALL');
+  const [_activeReviewTab, _setActiveReviewTab] = useState('ALL');
   const [writeReviewModalOpen, setWriteReviewModalOpen] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import {
   X,
@@ -11,7 +11,6 @@ import {
   Upload,
   Globe,
   MessageSquare,
-  AlertCircle,
   Loader2,
   Plus,
   Trash2,

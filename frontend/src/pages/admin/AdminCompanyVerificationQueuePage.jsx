@@ -1,19 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Building2,
   Search,
-  Filter,
-  ShieldCheck,
-  ShieldAlert,
   Clock,
   CheckCircle2,
-  AlertTriangle,
   AlertCircle,
   RotateCcw,
   ArrowRight,
-  Eye,
-  SlidersHorizontal,
 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import adminApi from '../../api/adminApi';
@@ -55,7 +49,7 @@ export default function AdminCompanyVerificationQueuePage() {
       try {
         const res = await masterDataApi.getCategoryItems('industry');
         setIndustries(res.data || []);
-      } catch (err) {
+      } catch {
         // ignore
       }
     }
@@ -78,7 +72,7 @@ export default function AdminCompanyVerificationQueuePage() {
       setCompanies(res.data.results || []);
       setTotalCount(res.data.count || 0);
       if (res.data.stats) setStats(res.data.stats);
-    } catch (err) {
+    } catch {
       showToast('Failed to load company verification queue.', 'error');
     } finally {
       setLoading(false);

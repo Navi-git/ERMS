@@ -1,5 +1,4 @@
-import React from 'react';
-import { X, AlertTriangle, ArrowLeft, FileText, CheckCircle2 } from 'lucide-react';
+import { X, AlertTriangle, ArrowLeft } from 'lucide-react';
 
 export default function DiscardDraftConfirmModal({
   isOpen,

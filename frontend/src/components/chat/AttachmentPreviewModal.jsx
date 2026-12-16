@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { X, Download, FileText, Loader2 } from 'lucide-react';
 import { resolveMediaUrl } from '../../utils/imageUrl';

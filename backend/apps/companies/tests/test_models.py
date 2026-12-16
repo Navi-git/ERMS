@@ -20,4 +20,4 @@ def test_companies_columns_match_erd():
 @pytest.mark.django_db
 def test_company_can_be_created_with_name_only():
     c = Company.objects.create(name="Acme")
-    assert c.industry is None and c.verification_status == "PENDING"
+    assert c.industry is None and c.verification_status == "DRAFT"

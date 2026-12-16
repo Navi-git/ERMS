@@ -1,6 +1,5 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Sparkles, MoreHorizontal, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, Sparkles, MoreHorizontal } from 'lucide-react';
 import heroOfficeImg from '../assets/hero_office_team.jpg';
 
 export default function HeroSection() {

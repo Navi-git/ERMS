@@ -1,19 +1,14 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   FileText,
   UploadCloud,
   Sparkles,
   Download,
-  Trash2,
   Star,
-  CheckCircle2,
-  AlertCircle,
   Clock,
   RotateCw,
   Archive,
   ArchiveRestore,
-  Eye,
-  FileCode,
 } from 'lucide-react';
 import CandidateLayout from '../../layouts/CandidateLayout';
 import { candidateApi } from '../../api/candidateApi';
@@ -138,7 +133,7 @@ export default function ResumeManagementPage() {
       await candidateApi.setDefaultResume(id);
       showToast('Primary resume updated.', 'success');
       loadResumes();
-    } catch (err) {
+    } catch {
       showToast('Failed to set primary resume.', 'error');
     }
   };
@@ -171,7 +166,7 @@ export default function ResumeManagementPage() {
       await candidateApi.unarchiveResume(id);
       showToast('Resume restored and unarchived successfully.', 'success');
       loadResumes();
-    } catch (err) {
+    } catch {
       showToast('Failed to unarchive resume.', 'error');
     }
   };
@@ -183,7 +178,7 @@ export default function ResumeManagementPage() {
       const res = await candidateApi.analyzeResume(id);
       showToast(`ATS Analysis refreshed! Score: ${res.data.ats_score}/100`, 'success');
       loadResumes();
-    } catch (err) {
+    } catch {
       showToast('Failed to re-analyze resume.', 'error');
     } finally {
       setReanalyzingId(null);
@@ -203,7 +198,7 @@ export default function ResumeManagementPage() {
       link.remove();
       window.URL.revokeObjectURL(url);
       showToast('Resume download started.', 'info');
-    } catch (err) {
+    } catch {
       showToast('Failed to download resume file.', 'error');
     }
   };

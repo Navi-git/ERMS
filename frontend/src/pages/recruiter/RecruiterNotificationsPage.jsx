@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import RecruiterLayout from '../../layouts/RecruiterLayout';
 import { notificationApi } from '../../api/notificationApi';
@@ -10,9 +10,7 @@ import {
   UserCheck,
   Video,
   MessageSquare,
-  FileText,
   CreditCard,
-  Briefcase,
   ArrowRight,
   ChevronLeft,
   ChevronRight,
@@ -31,7 +29,7 @@ export default function RecruiterNotificationsPage() {
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
+  const [_totalCount, setTotalCount] = useState(0);
 
   const loadNotifications = useCallback(async (page = 1, tab = activeTab, isSilent = false) => {
     try {
@@ -48,7 +46,7 @@ export default function RecruiterNotificationsPage() {
       setNotifications(data?.results || []);
       setTotalCount(data?.count || 0);
       setTotalPages(Math.ceil((data?.count || 0) / 8) || 1);
-    } catch (err) {
+    } catch {
       if (!isSilent) showToast('Failed to load notifications', 'error');
     } finally {
       if (!isSilent) setLoading(false);

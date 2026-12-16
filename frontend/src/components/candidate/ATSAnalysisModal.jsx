@@ -1,11 +1,9 @@
-import React from 'react';
 import {
   X,
   Sparkles,
   CheckCircle2,
   AlertTriangle,
   Lightbulb,
-  FileText,
   BarChart2,
   Award,
 } from 'lucide-react';

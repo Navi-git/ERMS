@@ -1,14 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   FileText,
   MessageSquare,
   CalendarCheck2,
-  MoreVertical,
-  Mail,
-  Phone,
-  MapPin,
   Globe,
   Sparkles,
   CheckCircle2,
@@ -16,17 +12,10 @@ import {
   Plus,
   Send,
   Trash2,
-  Edit2,
   ExternalLink,
-  Download,
   Loader2,
-  AlertCircle,
   Award,
-  Briefcase,
-  GraduationCap,
   Star,
-  ShieldCheck,
-  UserCheck,
 } from 'lucide-react';
 import RecruiterLayout from '../../layouts/RecruiterLayout';
 import applicationApi from '../../api/applicationApi';
@@ -92,7 +81,7 @@ export default function RecruiterApplicationDetailPage() {
     try {
       const res = await applicationApi.getRecruiterApplicationDetail(id);
       setApplication(res.data);
-    } catch (err) {
+    } catch {
       showToast('Application dossier not found.', 'error');
       navigate('/recruiter/applicants');
     } finally {
@@ -115,7 +104,7 @@ export default function RecruiterApplicationDetailPage() {
       await applicationApi.shortlistApplication(id);
       showToast('Candidate shortlisted!', 'success');
       fetchApplicationDossier();
-    } catch (err) {
+    } catch {
       showToast('Failed to shortlist.', 'error');
     }
   };
@@ -125,7 +114,7 @@ export default function RecruiterApplicationDetailPage() {
       await applicationApi.hireApplication(id);
       showToast('Candidate marked as hired!', 'success');
       fetchApplicationDossier();
-    } catch (err) {
+    } catch {
       showToast('Failed to mark as hired.', 'error');
     }
   };
@@ -135,7 +124,7 @@ export default function RecruiterApplicationDetailPage() {
       await applicationApi.rejectApplication(id, { rejection_reason: reason });
       showToast('Application rejected.', 'info');
       fetchApplicationDossier();
-    } catch (err) {
+    } catch {
       showToast('Failed to reject application.', 'error');
     }
   };
@@ -150,7 +139,7 @@ export default function RecruiterApplicationDetailPage() {
       showToast('Note added.', 'success');
       setNewNoteText('');
       fetchApplicationDossier();
-    } catch (err) {
+    } catch {
       showToast('Failed to add note.', 'error');
     } finally {
       setSubmittingNote(false);
@@ -448,7 +437,7 @@ export default function RecruiterApplicationDetailPage() {
                 const activeOrder = currentStage.order || 1;
                 const isCurrent = currentStage.id === st.id;
                 const isCompleted = st.order < activeOrder;
-                const isPending = st.order > activeOrder;
+                const _isPending = st.order > activeOrder;
 
                 return (
                   <button

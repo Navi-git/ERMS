@@ -1,19 +1,12 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
-  Database,
   Plus,
   Search,
   Edit2,
   Trash2,
-  CheckCircle2,
-  XCircle,
-  ArrowUpDown,
   Tag,
-  Link as LinkIcon,
   Loader2,
   X,
-  AlertTriangle,
-  Layers,
 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import masterDataApi from '../../api/masterDataApi';
@@ -168,7 +161,7 @@ export default function AdminMasterDataPage() {
         text: `'${item.value}' is now ${!item.is_active ? 'Active' : 'Inactive'}.`,
       });
       fetchItems();
-    } catch (err) {
+    } catch {
       setFeedback({ type: 'error', text: 'Failed to change item status.' });
     }
   };
@@ -217,7 +210,7 @@ export default function AdminMasterDataPage() {
     try {
       await masterDataApi.deleteSkillAlias(id);
       loadAliases();
-    } catch (err) {
+    } catch {
       alert('Failed to delete alias.');
     }
   };

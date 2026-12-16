@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import {
@@ -82,9 +82,10 @@ export default function DashboardPage() {
   const avatarUrl = resolvePhotoUrl(user?.profile_picture_url);
   const completeness = candidateProfile?.completeness || { percentage: 0, missing_sections: [] };
 
+  const [nowTs] = useState(() => Date.now());
   const formatRelTime = (iso) => {
     if (!iso) return 'Recently';
-    const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+    const diff = Math.floor((nowTs - new Date(iso).getTime()) / 1000);
     if (diff < 60) return 'Just now';
     if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
     if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;

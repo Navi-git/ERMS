@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import {
@@ -11,10 +11,7 @@ import {
   Plus,
   Trash2,
   Send,
-  Sparkles,
-  AlertCircle,
   CheckCircle2,
-  Building,
   UserCheck,
 } from 'lucide-react';
 import RecruiterLayout from '../../layouts/RecruiterLayout';
@@ -52,7 +49,7 @@ export default function RecruiterScheduleInterviewPage() {
   const [showAddExternal, setShowAddExternal] = useState(false);
   const [externalName, setExternalName] = useState('');
   const [externalEmail, setExternalEmail] = useState('');
-  const [externalRole, setExternalRole] = useState('panelist');
+  const [externalRole, _setExternalRole] = useState('panelist');
   const [externalTitle, setExternalTitle] = useState('');
 
   // Invitation Note
@@ -81,7 +78,7 @@ export default function RecruiterScheduleInterviewPage() {
       setInvitationNote(
         `Hi ${candName},\n\nWe are looking forward to speaking with you for the upcoming round. Please ensure you have a quiet environment and have your design portfolio/projects ready to share.\n\nBest regards,\n${user?.full_name || 'Hiring Team'}`
       );
-    } catch (err) {
+    } catch {
       showToast('Failed to load applicant details.', 'error');
       navigate('/recruiter/applicants');
     } finally {

@@ -1,14 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ChevronLeft,
   Building2,
   Shield,
   Key,
-  Lock,
-  Mail,
-  Phone,
-  Calendar,
   AlertTriangle,
   CheckCircle2,
   Clock,
@@ -18,7 +14,6 @@ import {
   Send,
   Loader2,
   X,
-  Ban,
   User,
   Briefcase,
   MapPin,
@@ -34,7 +29,7 @@ import { getCurrencySymbol } from '../../utils/currency';
 
 export default function AdminUserDetailPage() {
   const { id } = useParams();
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
   const [userData, setUserData] = useState(null);
@@ -139,7 +134,7 @@ export default function AdminUserDetailPage() {
     try {
       await adminApi.sendPasswordReset(id);
       showToast(`Password reset link sent to ${userData.user.email}!`, 'success');
-    } catch (err) {
+    } catch {
       showToast('Failed to send password reset email.', 'error');
     } finally {
       setResetLoading(false);

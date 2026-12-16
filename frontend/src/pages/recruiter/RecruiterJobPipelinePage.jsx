@@ -1,23 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Briefcase,
   Users2,
-  Sparkles,
   Search,
-  Filter,
-  CheckCircle2,
   XCircle,
-  MoreVertical,
-  ChevronRight,
-  ExternalLink,
-  Plus,
   Loader2,
   LayoutGrid,
   List,
   Calendar,
-  FileText,
 } from 'lucide-react';
 import RecruiterLayout from '../../layouts/RecruiterLayout';
 import Pagination from '../../components/common/Pagination';
@@ -62,7 +54,7 @@ export default function RecruiterJobPipelinePage() {
       setJobData(res.data.job);
       setStages(res.data.stages || []);
       setApplications(res.data.applications || []);
-    } catch (err) {
+    } catch {
       showToast('Failed to load candidate pipeline.', 'error');
       navigate('/recruiter/jobs');
     } finally {

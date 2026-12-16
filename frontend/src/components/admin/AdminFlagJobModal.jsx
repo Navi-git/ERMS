@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, AlertTriangle, ShieldAlert, Loader2 } from 'lucide-react';
+import { useState } from 'react';
+import { X, ShieldAlert, Loader2 } from 'lucide-react';
 import jobApi from '../../api/jobApi';
 import { useToast } from '../../context/ToastContext';
 

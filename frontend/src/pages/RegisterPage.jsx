@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
-import { Eye, EyeOff, Building2, User, ArrowRight, AlertCircle, CheckCircle, CheckCircle2 } from 'lucide-react';
+import { Eye, EyeOff, Building2, User, ArrowRight, AlertCircle, CheckCircle2 } from 'lucide-react';
 import authApi from '../api/authApi';
 import { setCredentials } from '../store/slices/authSlice';
 
@@ -181,7 +181,7 @@ export default function RegisterPage() {
     };
 
     try {
-      const response = await authApi.register(payload);
+      await authApi.register(payload);
       // Navigate to OTP verification screen
       navigate(`/verify-otp?email=${encodeURIComponent(payload.email)}&role=${role}`);
     } catch (err) {

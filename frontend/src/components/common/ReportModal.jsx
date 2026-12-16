@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { X, Flag, ShieldCheck, Paperclip, Loader2, Lock } from 'lucide-react';
 import { moderationApi } from '../../api/moderationApi';
 import { useToast } from '../../context/ToastContext';

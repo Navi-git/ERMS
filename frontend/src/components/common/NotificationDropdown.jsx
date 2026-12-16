@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import {
@@ -8,8 +8,6 @@ import {
   Video,
   MessageSquare,
   FileText,
-  AlertTriangle,
-  Briefcase,
   CreditCard,
   ArrowRight,
   Sparkles,

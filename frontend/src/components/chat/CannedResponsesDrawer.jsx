@@ -1,4 +1,3 @@
-import React from 'react';
 import { Zap, X, ArrowRight } from 'lucide-react';
 
 const CANNED_TEMPLATES = [

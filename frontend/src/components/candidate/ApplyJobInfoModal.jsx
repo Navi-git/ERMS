@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
-import { X, Sparkles, Bookmark, CheckCircle2, ArrowRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { X, Sparkles, Bookmark } from 'lucide-react';
 import jobApi from '../../api/jobApi';
 import { useToast } from '../../context/ToastContext';
 

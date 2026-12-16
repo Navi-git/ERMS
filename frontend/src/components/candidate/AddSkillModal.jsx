@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { X, Search, Sparkles, AlertCircle, PlusCircle } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { X, Search, AlertCircle, PlusCircle } from 'lucide-react';
 import { masterDataApi } from '../../api/masterDataApi';
 
 export default function AddSkillModal({ existingSkills, onClose, onSave }) {
