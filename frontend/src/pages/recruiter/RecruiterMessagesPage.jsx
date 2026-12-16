@@ -1,4 +1,3 @@
-import React from 'react';
 import RecruiterLayout from '../../layouts/RecruiterLayout';
 import ChatContainer from '../../components/chat/ChatContainer';
 

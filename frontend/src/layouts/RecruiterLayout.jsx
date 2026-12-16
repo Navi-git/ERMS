@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -16,12 +16,9 @@ import {
   HelpCircle,
   LogOut,
   Lock,
-  ChevronDown,
   ShieldAlert,
   ArrowRight,
-  ShieldCheck,
   Clock,
-  AlertTriangle,
   Search,
   X,
   Loader2,
@@ -44,7 +41,7 @@ export default function RecruiterLayout({ children }) {
   const { unreadTotal: unreadMessages } = useChat() || { unreadTotal: 0 };
 
   const [company, setCompany] = useState(null);
-  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const [_profileDropdownOpen, _setProfileDropdownOpen] = useState(false);
 
   // Header Global Search State
   const [headerQuery, setHeaderQuery] = useState('');
@@ -113,7 +110,7 @@ export default function RecruiterLayout({ children }) {
       try {
         const res = await companyApi.getRecruiterCompany();
         setCompany(res.data);
-      } catch (err) {
+      } catch {
         // If unauthenticated or network error, silently handle
       }
     }

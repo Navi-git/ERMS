@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Users,
@@ -18,6 +18,17 @@ import {
 import AdminLayout from '../../components/admin/AdminLayout';
 import analyticsApi from '../../api/analyticsApi';
 import { formatMoney } from '../../utils/currency';
+
+function TrendBadge({ delta, suffix = 'vs last month' }) {
+  if (delta === undefined || delta === null) return null;
+  const positive = Number(delta) >= 0;
+  return (
+    <div className={`flex items-center gap-1 text-xs font-medium mt-1 ${positive ? 'text-emerald-600' : 'text-rose-600'}`}>
+      {positive ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
+      <span>{positive ? `+${delta}%` : `${delta}%`} {suffix}</span>
+    </div>
+  );
+}
 
 export default function AdminDashboardPage() {
   const navigate = useNavigate();
@@ -50,26 +61,16 @@ export default function AdminDashboardPage() {
     return name.substring(0, 2).toUpperCase();
   };
 
+  const [nowTs] = useState(() => Date.now());
   const formatRelativeTime = (isoString) => {
     if (!isoString) return 'Recently';
     const date = new Date(isoString);
     if (isNaN(date.getTime())) return 'Recently';
-    const diffSec = Math.floor((Date.now() - date.getTime()) / 1000);
+    const diffSec = Math.floor((nowTs - date.getTime()) / 1000);
     if (diffSec < 60) return 'Just now';
     if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
     if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  };
-
-  const TrendBadge = ({ delta, suffix = 'vs last month' }) => {
-    if (delta === undefined || delta === null) return null;
-    const positive = Number(delta) >= 0;
-    return (
-      <div className={`flex items-center gap-1 text-xs font-medium mt-1 ${positive ? 'text-emerald-600' : 'text-rose-600'}`}>
-        {positive ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
-        <span>{positive ? `+${delta}%` : `${delta}%`} {suffix}</span>
-      </div>
-    );
   };
 
   return (

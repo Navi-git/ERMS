@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Users,
@@ -9,8 +9,6 @@ import {
   Search,
   Plus,
   MoreVertical,
-  CheckCircle2,
-  Clock,
   AlertTriangle,
   ExternalLink,
   RotateCcw,
@@ -26,7 +24,7 @@ import Pagination from '../../components/common/Pagination';
 
 export default function AdminUserManagementPage() {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, _setSearchParams] = useSearchParams();
 
   // State
   const [loading, setLoading] = useState(true);

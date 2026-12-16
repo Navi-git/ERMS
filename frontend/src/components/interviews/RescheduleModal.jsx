@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { X, Calendar, Clock, Video, MapPin, AlertCircle } from 'lucide-react';
 import interviewApi from '../../api/interviewApi';
 import { useToast } from '../../context/ToastContext';

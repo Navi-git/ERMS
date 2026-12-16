@@ -1,25 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  User,
   Briefcase,
   GraduationCap,
   Sparkles,
   MapPin,
   Calendar,
   Building2,
-  DollarSign,
   Globe,
   Link2,
   Plus,
   Edit2,
   Trash2,
   ExternalLink,
-  Shield,
-  CheckCircle2,
-  AlertCircle,
   FileText,
-  Clock,
 } from 'lucide-react';
 import CandidateLayout from '../../layouts/CandidateLayout';
 import { candidateApi } from '../../api/candidateApi';
@@ -97,7 +91,7 @@ export default function CandidateProfilePage() {
       await candidateApi.deleteExperience(id);
       showToast('Experience removed.', 'info');
       loadProfile();
-    } catch (err) {
+    } catch {
       showToast('Failed to delete experience.', 'error');
     }
   };
@@ -125,7 +119,7 @@ export default function CandidateProfilePage() {
       await candidateApi.deleteEducation(id);
       showToast('Education removed.', 'info');
       loadProfile();
-    } catch (err) {
+    } catch {
       showToast('Failed to delete education.', 'error');
     }
   };
@@ -147,7 +141,7 @@ export default function CandidateProfilePage() {
       await candidateApi.deleteSkill(id);
       showToast('Skill removed.', 'info');
       loadProfile();
-    } catch (err) {
+    } catch {
       showToast('Failed to remove skill.', 'error');
     }
   };

@@ -1,23 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
-  Briefcase,
   Users,
-  Clock,
-  Sparkles,
   ExternalLink,
   Edit2,
-  DollarSign,
   MapPin,
-  CheckCircle2,
   Loader2,
   GitCommit,
-  Building2,
-  ChevronDown,
   PauseCircle,
   PlayCircle,
-  AlertTriangle,
 } from 'lucide-react';
 import RecruiterLayout from '../../layouts/RecruiterLayout';
 import jobApi from '../../api/jobApi';
@@ -41,7 +33,7 @@ export default function RecruiterJobOverviewPage() {
       try {
         const res = await jobApi.getJobOverview(id);
         setData(res.data);
-      } catch (err) {
+      } catch {
         showToast('Unable to load job overview.', 'error');
         navigate('/recruiter/jobs');
       } finally {

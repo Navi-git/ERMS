@@ -1,10 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Paperclip,
-  Smile,
   Send,
   Zap,
-  Pin,
   CalendarCheck2,
   Flag,
   MoreVertical,
@@ -49,7 +47,7 @@ export default function ChatThread({
   messages = [],
   currentUserId,
   isRecruiter = false,
-  loading = false,
+  _loading = false,
   hasMore = false,
   onLoadOlder,
   onSendMessage,
@@ -176,9 +174,6 @@ export default function ChatThread({
   // Typing state for other user
   const isOtherTyping = Object.values(typingUsers).some((u) => u?.isTyping);
 
-  // Group messages by date
-  let lastDateStr = null;
-
   return (
     <div className="flex-1 flex flex-col h-full bg-[#fcfdfe] relative overflow-hidden">
       {/* 1. Chat Header */}
@@ -259,11 +254,11 @@ export default function ChatThread({
           </div>
         )}
 
-        {messages.map((msg) => {
+        {messages.map((msg, idx) => {
           const isMine = msg.sender?.id === currentUserId;
           const currentDateStr = formatDateDivider(msg.created_at);
-          const showDateDivider = currentDateStr && currentDateStr !== lastDateStr;
-          lastDateStr = currentDateStr;
+          const prevDateStr = idx > 0 ? formatDateDivider(messages[idx - 1].created_at) : null;
+          const showDateDivider = currentDateStr && currentDateStr !== prevDateStr;
 
           // Check if message is editable (within 15 minutes)
           const isEditable =

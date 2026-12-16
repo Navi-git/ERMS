@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Flag, X, AlertTriangle, ShieldAlert } from 'lucide-react';
 
 const REPORT_REASONS = [
@@ -34,7 +34,7 @@ export default function ReportChatModal({
         messageId: targetMessage?.id || null,
       });
       onClose();
-    } catch (err) {
+    } catch {
       // Handled by context
     } finally {
       setSubmitting(false);

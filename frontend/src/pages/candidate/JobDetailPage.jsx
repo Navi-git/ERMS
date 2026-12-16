@@ -1,19 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import {
   ArrowLeft,
-  Building2,
   MapPin,
-  Briefcase,
-  DollarSign,
   Bookmark,
   Share2,
   AlertTriangle,
   Calendar,
   Users,
   CheckCircle2,
-  Sparkles,
   ExternalLink,
   ShieldCheck,
   Loader2,
@@ -51,7 +47,7 @@ export default function JobDetailPage() {
         const res = await jobApi.getJob(id);
         setJob(res.data);
         setIsSaved(Boolean(res.data.is_saved));
-      } catch (err) {
+      } catch {
         showToast('Job posting not found or is no longer active.', 'error');
         navigate('/jobs');
       } finally {
@@ -77,7 +73,7 @@ export default function JobDetailPage() {
       const res = await jobApi.toggleSavedJob(job.id);
       setIsSaved(Boolean(res.data?.saved));
       showToast(res.data?.message || 'Bookmark updated', 'success');
-    } catch (err) {
+    } catch {
       setIsSaved(previous);
       showToast('Failed to update bookmark.', 'error');
     }

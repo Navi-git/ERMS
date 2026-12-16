@@ -1,10 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft,
-  Building2,
-  Briefcase,
-  DollarSign,
   Plus,
   Trash2,
   GitCommit,
@@ -140,7 +137,7 @@ export default function RecruiterEditJobPage() {
         setExperienceLevels(expRes.data?.results || expRes.data || []);
         setWorkModes(modeRes.data?.results || modeRes.data || []);
         setAvailableSkills(skillRes.data?.results || skillRes.data || []);
-      } catch (err) {
+      } catch {
         showToast('Unable to load job for editing.', 'error');
         navigate('/recruiter/jobs');
       } finally {
@@ -977,7 +974,7 @@ export default function RecruiterEditJobPage() {
             }));
             await jobApi.updateJob(id, { stages: stagesPayload });
             showToast('Hiring pipeline stages updated.', 'success');
-          } catch (err) {
+          } catch {
             // Will also be persisted when Save Changes is clicked
           }
         }}

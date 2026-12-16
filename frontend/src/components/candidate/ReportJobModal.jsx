@@ -1,4 +1,3 @@
-import React from 'react';
 import ReportModal from '../common/ReportModal';
 
 export default function ReportJobModal({ isOpen, onClose, jobId, jobTitle }) {

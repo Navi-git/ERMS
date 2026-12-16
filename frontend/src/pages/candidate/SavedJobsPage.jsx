@@ -1,16 +1,12 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Bookmark,
   Search,
-  MapPin,
-  Building2,
   ExternalLink,
   Trash2,
   ArrowRight,
-  Briefcase,
   Loader2,
-  SlidersHorizontal,
 } from 'lucide-react';
 import CandidateLayout from '../../layouts/CandidateLayout';
 import Pagination from '../../components/common/Pagination';
@@ -50,7 +46,7 @@ export default function SavedJobsPage() {
       setSavedJobs(res.data?.results || []);
       setTotalCount(res.data?.count || 0);
       setCurrentPage(page);
-    } catch (err) {
+    } catch {
       showToast('Unable to load saved jobs.', 'error');
     } finally {
       setLoading(false);
@@ -67,7 +63,7 @@ export default function SavedJobsPage() {
       setSavedJobs((prev) => prev.filter((item) => item.job?.id !== jobId));
       setTotalCount((prev) => Math.max(0, prev - 1));
       showToast('Job removed from bookmarks.', 'success');
-    } catch (err) {
+    } catch {
       showToast('Failed to remove saved job.', 'error');
     }
   };

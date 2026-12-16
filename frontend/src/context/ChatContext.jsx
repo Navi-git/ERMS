@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { useSelector } from 'react-redux';
 import { chatApi } from '../api/chatApi';
 import { useToast } from './ToastContext';
+import { getWebSocketBaseUrl } from '../utils/wsUrl';
 
 const ChatContext = createContext(null);
 
@@ -22,7 +23,9 @@ export const ChatProvider = ({ children }) => {
 
   const socketRef = useRef(null);
   const activeConvRef = useRef(activeConversation);
-  activeConvRef.current = activeConversation;
+  useEffect(() => {
+    activeConvRef.current = activeConversation;
+  }, [activeConversation]);
 
   const typingTimeoutRef = useRef({});
 
@@ -46,7 +49,7 @@ export const ChatProvider = ({ children }) => {
     try {
       const res = await chatApi.getUnreadCount();
       setUnreadTotal(res.data?.unread_count ?? 0);
-    } catch (err) {
+    } catch {
       // Silent fail
     }
   }, [isAuthenticated]);
@@ -71,7 +74,7 @@ export const ChatProvider = ({ children }) => {
       if (res.data?.unread_count !== undefined) {
         setUnreadTotal(res.data.unread_count);
       }
-    } catch (err) {
+    } catch {
       // Silent fail
     }
   }, []);
@@ -303,16 +306,7 @@ export const ChatProvider = ({ children }) => {
       }
 
       try {
-        let wsBase = import.meta.env.VITE_WS_URL;
-        if (!wsBase) {
-          if (import.meta.env.VITE_API_URL) {
-            wsBase = import.meta.env.VITE_API_URL.replace(/^http/, 'ws').replace(/\/api\/v1\/?$/, '');
-          } else {
-            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-            const host = window.location.hostname || 'localhost';
-            wsBase = `${protocol}//${host}:8000`;
-          }
-        }
+        const wsBase = getWebSocketBaseUrl();
         const wsUrl = `${wsBase}/ws/chat/?token=${accessToken}`;
         const ws = new WebSocket(wsUrl);
         socketRef.current = ws;
@@ -417,7 +411,7 @@ export const ChatProvider = ({ children }) => {
               }
 
               case 'chat.read_receipt': {
-                const { conversation_id, last_read_at, user_id: readerId } = data;
+                const { conversation_id, last_read_at } = data;
                 if (activeId === conversation_id) {
                   setMessages((prev) =>
                     prev.map((m) =>
@@ -480,7 +474,7 @@ export const ChatProvider = ({ children }) => {
         ws.onerror = () => {
           setIsWsConnected(false);
         };
-      } catch (err) {
+      } catch {
         setIsWsConnected(false);
       }
     };

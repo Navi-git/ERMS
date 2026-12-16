@@ -1,4 +1,3 @@
-import React from 'react';
 
 /**
  * Lightweight, zero-dependency Markdown renderer for safe formatted text.

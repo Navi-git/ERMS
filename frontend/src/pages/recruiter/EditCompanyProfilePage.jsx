@@ -1,20 +1,14 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   Building2,
-  Upload,
   Camera,
-  Image as ImageIcon,
   Save,
-  ArrowLeft,
   Plus,
   Trash2,
   Edit2,
   Sparkles,
   MapPin,
-  Globe,
-  AlertCircle,
-  CheckCircle2,
   Eye,
   FileEdit,
   X,
@@ -40,7 +34,7 @@ export default function EditCompanyProfilePage() {
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
 
-  const [companyId, setCompanyId] = useState(null);
+  const [_companyId, setCompanyId] = useState(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [descTab, setDescTab] = useState('write'); // 'write' or 'preview'
@@ -113,7 +107,7 @@ export default function EditCompanyProfilePage() {
         if (c.talent_tracks) {
           setSelectedTalentTrackIds(c.talent_tracks.map((t) => t.id));
         }
-      } catch (err) {
+      } catch {
         showToast('Failed to load company details.', 'error');
       } finally {
         setLoading(false);
@@ -239,7 +233,7 @@ export default function EditCompanyProfilePage() {
       const refreshed = await companyApi.getCompanyBenefits();
       setBenefits(refreshed.data || []);
       showToast('Benefit removed.', 'success');
-    } catch (err) {
+    } catch {
       showToast('Failed to delete benefit.', 'error');
     }
   };

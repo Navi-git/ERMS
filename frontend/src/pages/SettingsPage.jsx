@@ -1,9 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   User,
-  Shield,
   Key,
   Camera,
   Trash2,
@@ -13,20 +12,16 @@ import {
   EyeOff,
   Link as LinkIcon,
   Loader2,
-  X,
   ArrowLeft,
   Lock,
-  Phone,
-  Mail,
 } from 'lucide-react';
 import userApi from '../api/userApi';
-import authApi from '../api/authApi';
-import { setUser, setCredentials, logout } from '../store/slices/authSlice';
+import { setUser, setCredentials } from '../store/slices/authSlice';
 import { resolvePhotoUrl } from '../utils/imageUrl';
 import { useToast } from '../context/ToastContext';
 
 export default function SettingsPage() {
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
   const dispatch = useDispatch();
   const { user: authUser } = useSelector((state) => state.auth);
   const { showToast } = useToast();
@@ -172,7 +167,7 @@ export default function SettingsPage() {
       setProfile((prev) => ({ ...prev, profile_picture_url: null }));
       dispatch(setUser({ ...authUser, profile_picture_url: null }));
       showToast('Profile photo removed.', 'success');
-    } catch (err) {
+    } catch {
       showToast('Failed to remove photo.', 'error');
     } finally {
       setPhotoUploading(false);

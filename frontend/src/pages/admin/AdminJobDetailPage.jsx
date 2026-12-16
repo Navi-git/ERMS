@@ -1,21 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
-  Building2,
   MapPin,
-  Briefcase,
-  DollarSign,
   AlertTriangle,
-  Eye,
-  Users,
-  Calendar,
-  Clock,
   ShieldCheck,
   Send,
   Loader2,
-  CheckCircle2,
-  FileText,
   PauseCircle,
   PlayCircle,
   XCircle,
@@ -50,7 +41,7 @@ export default function AdminJobDetailPage() {
         const res = await jobApi.getAdminJob(id);
         setJob(res.data);
         setNotes(res.data.internal_notes || []);
-      } catch (err) {
+      } catch {
         showToast('Job listing not found.', 'error');
         navigate('/admin/jobs');
       } finally {
@@ -69,7 +60,7 @@ export default function AdminJobDetailPage() {
         on_hold_reason: newStatus === 'on_hold' ? reason : null,
       }));
       showToast(`Job status changed to ${newStatus}.`, 'success');
-    } catch (err) {
+    } catch {
       showToast('Failed to update status.', 'error');
     } finally {
       setStatusMenuOpen(false);
@@ -80,7 +71,7 @@ export default function AdminJobDetailPage() {
     try {
       const res = await jobApi.getAdminJob(id);
       setJob(res.data);
-    } catch (e) {}
+    } catch { /* ignore */ }
   };
 
   const handleHoldSuccess = (reason) => {
@@ -101,7 +92,7 @@ export default function AdminJobDetailPage() {
       setNotes([res.data, ...notes]);
       setNewNoteText('');
       showToast('Internal note added.', 'success');
-    } catch (err) {
+    } catch {
       showToast('Failed to save note.', 'error');
     } finally {
       setAddingNote(false);

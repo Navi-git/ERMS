@@ -1,22 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   Calendar,
   Clock,
   Video,
-  Phone,
   MapPin,
   Users,
   CheckCircle2,
-  ExternalLink,
-  RotateCcw,
   BookOpen,
-  Headphones,
   Check,
-  AlertCircle,
-  Sparkles,
   ChevronRight,
-  MessageSquare,
 } from 'lucide-react';
 import CandidateLayout from '../../layouts/CandidateLayout';
 import Pagination from '../../components/common/Pagination';
@@ -26,7 +19,7 @@ import CandidateRescheduleModal from '../../components/interviews/CandidateResch
 import InterviewBriefModal from '../../components/interviews/InterviewBriefModal';
 
 export default function CandidateInterviewCenterPage() {
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
   const { showToast } = useToast();
 
   const [loading, setLoading] = useState(true);
@@ -63,7 +56,7 @@ export default function CandidateInterviewCenterPage() {
       if (res.data?.counts) {
         setCounts(res.data.counts);
       }
-    } catch (err) {
+    } catch {
       showToast('Failed to load your interviews.', 'error');
     } finally {
       setLoading(false);
@@ -75,7 +68,7 @@ export default function CandidateInterviewCenterPage() {
       await interviewApi.respondToInterview(interviewId, { response_status: 'accepted' });
       showToast('RSVP confirmed! Your attendance has been verified with the recruiter.', 'success');
       fetchCandidateInterviews();
-    } catch (err) {
+    } catch {
       showToast('Failed to confirm RSVP.', 'error');
     }
   };

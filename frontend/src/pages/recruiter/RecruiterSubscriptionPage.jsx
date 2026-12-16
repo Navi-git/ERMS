@@ -1,11 +1,9 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Check,
   CheckCircle2,
-  CreditCard,
   Download,
-  FileText,
   Layers,
   Plus,
   Receipt,
@@ -34,7 +32,7 @@ export default function RecruiterSubscriptionPage() {
   const [plans, setPlans] = useState([]);
   const [addons, setAddons] = useState([]);
   const [subData, setSubData] = useState(null);
-  const [payments, setPayments] = useState([]);
+  const [_payments, setPayments] = useState([]);
   const [invoices, setInvoices] = useState([]);
   const [paymentMethods, setPaymentMethods] = useState([]);
   const [billingForm, setBillingForm] = useState({
@@ -130,7 +128,7 @@ export default function RecruiterSubscriptionPage() {
         currency,
       });
       setCheckoutPreview(res.data);
-    } catch (err) {
+    } catch {
       showToast('Failed to load checkout preview.', 'error');
       setCheckoutPlan(null);
     }

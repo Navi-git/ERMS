@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { UploadCloud, Save, RotateCcw, Loader2, ShieldCheck, Trash2 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import { moderationApi } from '../../api/moderationApi';

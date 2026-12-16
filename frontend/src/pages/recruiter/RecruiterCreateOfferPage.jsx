@@ -1,9 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft,
-  Calendar,
-  Clock,
   DollarSign,
   FileText,
   Upload,
@@ -12,15 +10,9 @@ import {
   Send,
   Eye,
   FileCheck,
-  ChevronDown,
-  Building,
-  User,
-  ShieldCheck,
-  Download,
   Printer,
   Sparkles,
   ExternalLink,
-  AlertCircle,
   X,
 } from 'lucide-react';
 import { offerApi } from '../../api/offerApi';

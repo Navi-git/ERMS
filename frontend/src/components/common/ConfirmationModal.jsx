@@ -1,4 +1,3 @@
-import React from 'react';
 import { AlertTriangle, Archive, Trash2, Info, Loader2 } from 'lucide-react';
 
 export default function ConfirmationModal({

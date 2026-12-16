@@ -55,31 +55,32 @@ def issue_otp(*, email, purpose, user=None):
     """Create a new OTP row, expire older unused ones, and email the code."""
     _enforce_send_limits(email, purpose)
     now = timezone.now()
-    OtpVerification.objects.filter(
-        destination=email, purpose=purpose, verified_at__isnull=True, expires_at__gt=now
-    ).update(expires_at=now)  # only the newest code stays valid
+    with transaction.atomic():
+        OtpVerification.objects.filter(
+            destination=email, purpose=purpose, verified_at__isnull=True, expires_at__gt=now
+        ).update(expires_at=now)  # only the newest code stays valid
 
-    length = settings.OTP_LENGTH
-    code = f"{secrets.randbelow(10 ** length):0{length}d}"
-    otp = OtpVerification.objects.create(
-        user=user,
-        destination=email,
-        purpose=purpose,
-        otp_code=code,
-        expires_at=now + timedelta(minutes=settings.OTP_EXPIRY_MINUTES),
-    )
-    if purpose == OtpPurpose.PASSWORD_RESET:
-        subject, what = "Your ERMS password reset code", "password reset code"
-    else:
-        subject, what = "Your ERMS verification code", "verification code"
-    send_mail(
-        subject,
-        f"Your ERMS {what} is {code}. It expires in "
-        f"{settings.OTP_EXPIRY_MINUTES} minutes. If you did not request it, ignore this email.",
-        settings.DEFAULT_FROM_EMAIL,
-        [email],
-        fail_silently=False,
-    )
+        length = settings.OTP_LENGTH
+        code = f"{secrets.randbelow(10 ** length):0{length}d}"
+        otp = OtpVerification.objects.create(
+            user=user,
+            destination=email,
+            purpose=purpose,
+            otp_code=code,
+            expires_at=now + timedelta(minutes=settings.OTP_EXPIRY_MINUTES),
+        )
+        if purpose == OtpPurpose.PASSWORD_RESET:
+            subject, what = "Your ERMS password reset code", "password reset code"
+        else:
+            subject, what = "Your ERMS verification code", "verification code"
+        send_mail(
+            subject,
+            f"Your ERMS {what} is {code}. It expires in "
+            f"{settings.OTP_EXPIRY_MINUTES} minutes. If you did not request it, ignore this email.",
+            settings.DEFAULT_FROM_EMAIL,
+            [email],
+            fail_silently=False,
+        )
     return otp
 
 

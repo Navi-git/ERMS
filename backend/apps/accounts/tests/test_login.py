@@ -42,7 +42,7 @@ class TestLoginSuccess:
         Company.objects.create(name="Acme", admin_user=user)
         r = login(api)
         assert r.data["user"]["company"]["name"] == "Acme"
-        assert r.data["user"]["company"]["verification_status"] == "PENDING"
+        assert r.data["user"]["company"]["verification_status"] == "DRAFT"
 
     def test_superuser_without_security_row_can_login(self, api):
         User.objects.create_superuser("root@example.com", PASSWORD, full_name="Root")

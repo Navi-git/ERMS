@@ -1,21 +1,12 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import {
   Search,
   MapPin,
-  Briefcase,
-  DollarSign,
   Bookmark,
-  Building2,
-  Calendar,
   Filter,
-  X,
-  Sparkles,
-  ChevronDown,
   Loader2,
-  SlidersHorizontal,
-  Check,
 } from 'lucide-react';
 import Navbar from '../../components/Navbar';
 import FooterSection from '../../components/FooterSection';
@@ -30,7 +21,7 @@ import { resolvePhotoUrl } from '../../utils/imageUrl';
 export default function BrowseJobsPage() {
   const { user, isAuthenticated } = useSelector((state) => state.auth);
   const { showToast } = useToast();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, _setSearchParams] = useSearchParams();
 
   // Data State
   const [jobs, setJobs] = useState([]);
@@ -39,7 +30,7 @@ export default function BrowseJobsPage() {
   const [loading, setLoading] = useState(true);
 
   // Filter taxonomies
-  const [categories, setCategories] = useState([]);
+  const [_categories, setCategories] = useState([]);
   const [experienceLevels, setExperienceLevels] = useState([]);
   const [workModes, setWorkModes] = useState([]);
 
@@ -69,7 +60,7 @@ export default function BrowseJobsPage() {
         setCategories(catRes.data?.results || catRes.data || []);
         setExperienceLevels(expRes.data?.results || expRes.data || []);
         setWorkModes(modeRes.data?.results || modeRes.data || []);
-      } catch (err) {
+      } catch {
         // Fallback gracefully
       }
     }
@@ -99,7 +90,7 @@ export default function BrowseJobsPage() {
       setJobs(res.data?.results || []);
       setTotalCount(res.data?.count || 0);
       setCurrentPage(page);
-    } catch (err) {
+    } catch {
       showToast('Unable to load job postings.', 'error');
     } finally {
       setLoading(false);
@@ -135,7 +126,7 @@ export default function BrowseJobsPage() {
     try {
       const res = await jobApi.toggleSavedJob(jobId);
       showToast(res.data?.message || 'Bookmark updated', 'success');
-    } catch (err) {
+    } catch {
       // Revert on error
       setJobs((prev) =>
         prev.map((j) => (j.id === jobId ? { ...j, is_saved: currentSaved } : j))
