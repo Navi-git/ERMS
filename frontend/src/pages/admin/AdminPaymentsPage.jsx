@@ -1,9 +1,10 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { RotateCcw, Search } from 'lucide-react';
+import { RotateCcw, Search, Download, CheckCircle2, AlertCircle } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import { billingApi } from '../../api/billingApi';
 import { useToast } from '../../context/ToastContext';
 import { formatMoney } from '../../utils/currency';
+import { DualLineAreaChart } from '../../components/analytics/SimpleCharts';
 
 export default function AdminPaymentsPage() {
   const { showToast } = useToast();
@@ -53,14 +54,48 @@ export default function AdminPaymentsPage() {
     }
   };
 
+  const handleExportCsv = () => {
+    const headers = ['Transaction ID', 'Company', 'Date', 'Amount', 'Currency', 'Status'];
+    const rows = payments.map((p) => [
+      p.gateway_transaction_id || `PAY-${p.id}`,
+      `"${(p.company_name || '').replace(/"/g, '""')}"`,
+      new Date(p.created_at).toISOString(),
+      p.amount,
+      p.currency,
+      p.status,
+    ]);
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `erms_payments_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const chartData = (summary?.time_series || []).map((d) => ({
+    label: d.date.slice(5),
+    revenue: d.revenue,
+    previous: d.previous_revenue,
+  }));
+  const liveActivity = summary?.recent_activity || [];
   const curr = summary?.currency || 'INR';
 
   return (
     <AdminLayout>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-[#191c1e]">Payments &amp; Revenue</h1>
-          <p className="text-sm text-[#595c5e]">Overview of system-wide financial transactions and revenue streams.</p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-[#191c1e]">Payments &amp; Revenue</h1>
+            <p className="text-sm text-[#595c5e]">Overview of system-wide financial transactions and revenue streams.</p>
+          </div>
+          <button
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-[#0f172a] hover:bg-[#1e293b] text-white text-xs font-semibold rounded-lg self-start sm:self-auto"
+          >
+            <Download className="w-4 h-4" /> Export Report
+          </button>
         </div>
 
         {/* KPI Cards (Figma Page 14) */}
@@ -80,6 +115,55 @@ export default function AdminPaymentsPage() {
               </p>
             </div>
           ))}
+        </div>
+
+        {/* Revenue Analytics Chart + Live Activity (Page 4) */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 bg-white rounded-xl border border-[#e0e3e5] p-6 space-y-4">
+            <h2 className="text-sm font-bold text-[#191c1e]">Revenue Analytics (Last 30 Days)</h2>
+            <DualLineAreaChart
+              data={chartData}
+              primaryKey="revenue"
+              secondaryKey="previous"
+              primaryLabel="Revenue"
+              secondaryLabel="Previous Period"
+              primaryColor="#0058be"
+              secondaryColor="#cbd5e1"
+            />
+          </div>
+
+          <div className="bg-white rounded-xl border border-[#e0e3e5] p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-[#191c1e]">Live Activity</h2>
+              <span className="text-[11px] font-semibold text-emerald-600">Recent</span>
+            </div>
+            {liveActivity.length === 0 ? (
+              <p className="text-xs text-[#717680] py-6 text-center">No recent payment events.</p>
+            ) : (
+              <div className="space-y-3">
+                {liveActivity.map((ev) => (
+                  <div key={ev.id} className="flex items-start justify-between gap-2 text-xs pb-2.5 border-b border-[#f1f4f6] last:border-0">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      {ev.status === 'failed' ? (
+                        <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                      ) : (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      )}
+                      <div className="min-w-0">
+                        <p className="font-semibold text-[#191c1e] truncate">{ev.company_name}</p>
+                        <p className="text-[11px] text-[#717680] truncate">
+                          {ev.transaction_type} • {ev.status}
+                        </p>
+                      </div>
+                    </div>
+                    <span className={`font-bold shrink-0 ${ev.transaction_type === 'refund' ? 'text-rose-600' : 'text-[#191c1e]'}`}>
+                      {ev.transaction_type === 'refund' ? '-' : '+'}{formatMoney(ev.amount, ev.currency)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Transactions Table */}

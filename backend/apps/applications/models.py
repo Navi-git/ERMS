@@ -102,6 +102,7 @@ class Application(models.Model):
             models.Index(fields=["job", "candidate"], name="app_job_candidate_idx"),
             models.Index(fields=["application_status", "applied_at"], name="app_status_applied_idx"),
             models.Index(fields=["source"], name="app_source_idx"),
+            models.Index(fields=["applied_at"], name="app_applied_at_idx"),
         ]
 
     def __str__(self):

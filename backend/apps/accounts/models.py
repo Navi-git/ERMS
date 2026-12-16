@@ -69,7 +69,10 @@ class User(AbstractBaseUser):
 
     class Meta:
         db_table = "users"
-        indexes = [models.Index(fields=["role"], name="users_role_idx")]
+        indexes = [
+            models.Index(fields=["role"], name="users_role_idx"),
+            models.Index(fields=["created_at"], name="users_created_at_idx"),
+        ]
        
 
     def __str__(self):

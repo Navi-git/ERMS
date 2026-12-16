@@ -1,5 +1,7 @@
+from datetime import timedelta
 from decimal import Decimal
 from django.db.models import Count, Q, Sum
+from django.db.models.functions import TruncDate
 from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import status
@@ -678,6 +680,58 @@ class AdminRevenueSummaryView(APIView):
             .order_by("-count")
         )
 
+        # Revenue time series (current vs previous window)
+        try:
+            days = int(request.query_params.get("days", 30))
+        except (TypeError, ValueError):
+            days = 30
+        days = max(7, min(days, 90))
+        window_start = now - timedelta(days=days)
+        prev_start = window_start - timedelta(days=days)
+
+        curr_series_qs = (
+            completed_charges.filter(created_at__gte=window_start)
+            .annotate(day=TruncDate("created_at"))
+            .values("day")
+            .annotate(total=Sum("amount"))
+            .order_by("day")
+        )
+        prev_series_qs = (
+            completed_charges.filter(created_at__gte=prev_start, created_at__lt=window_start)
+            .annotate(day=TruncDate("created_at"))
+            .values("day")
+            .annotate(total=Sum("amount"))
+            .order_by("day")
+        )
+        curr_map = {r["day"].isoformat(): float(r["total"] or 0) for r in curr_series_qs if r["day"]}
+        prev_map = {r["day"].isoformat(): float(r["total"] or 0) for r in prev_series_qs if r["day"]}
+        time_series = []
+        for i in range(days):
+            d_curr = (window_start + timedelta(days=i + 1)).date().isoformat()
+            d_prev = (prev_start + timedelta(days=i + 1)).date().isoformat()
+            time_series.append(
+                {
+                    "date": d_curr,
+                    "revenue": curr_map.get(d_curr, 0.0),
+                    "previous_revenue": prev_map.get(d_prev, 0.0),
+                }
+            )
+
+        # Live activity feed
+        recent_activity = [
+            {
+                "id": p.id,
+                "company_name": p.company.name if p.company else "Company",
+                "transaction_type": p.transaction_type,
+                "status": p.status,
+                "amount": str(p.amount),
+                "currency": p.currency,
+                "failure_reason": p.failure_reason,
+                "created_at": p.created_at.isoformat(),
+            }
+            for p in Payment.objects.select_related("company").order_by("-created_at")[:8]
+        ]
+
         return Response(
             {
                 "currency": get_default_currency(),
@@ -689,5 +743,7 @@ class AdminRevenueSummaryView(APIView):
                 "refunds_total": str(refunds_total),
                 "outstanding_total": str(overdue_total),
                 "plan_distribution": plan_dist,
+                "time_series": time_series,
+                "recent_activity": recent_activity,
             }
         )

@@ -35,6 +35,7 @@ urlpatterns = [
     path("api/v1/admin/billing/", include("apps.billing.admin_urls")),
     path("api/v1/admin/", include("apps.moderation.admin_urls")),
     path("api/v1/", include("apps.moderation.urls")),
+    path("api/v1/analytics/", include("apps.analytics.urls")),
 ]
 
 if settings.DEBUG and not getattr(settings, "USE_S3", False):

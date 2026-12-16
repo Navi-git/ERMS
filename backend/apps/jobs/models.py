@@ -137,6 +137,7 @@ class Job(models.Model):
             models.Index(fields=["company", "job_status"], name="jobs_company_status_idx"),
             models.Index(fields=["created_by", "published_at"], name="jobs_creator_pub_idx"),
             models.Index(fields=["job_status", "application_deadline"], name="jobs_status_deadline_idx"),
+            models.Index(fields=["published_at"], name="jobs_published_at_idx"),
         ]
         ordering = ["-created_at"]
 
@@ -316,6 +317,7 @@ class ViewEvent(models.Model):
         db_table = "view_events"
         indexes = [
             models.Index(fields=["entity_type", "entity_id"], name="view_events_entity_idx"),
+            models.Index(fields=["entity_type", "viewed_at"], name="view_events_type_time_idx"),
         ]
         ordering = ["-viewed_at"]
 

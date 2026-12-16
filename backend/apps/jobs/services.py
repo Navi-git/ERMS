@@ -436,18 +436,35 @@ def reorder_stages(job: Job, stage_ids: list[int]) -> list[JobStage]:
     return updated
 
 
-def record_job_view(job: Job, user):
-    """Records a view_events row on job detail page view (Decision #12 hook)."""
+def record_view_event(entity_type: str, entity_id: int, user=None):
+    """Records a deduplicated view_events row (24h window per authenticated viewer)."""
     try:
+        from datetime import timedelta
+        from django.utils import timezone
+
         viewer = user if user and user.is_authenticated else None
+        if viewer:
+            cutoff = timezone.now() - timedelta(hours=24)
+            if ViewEvent.objects.filter(
+                viewer=viewer,
+                entity_type=entity_type,
+                entity_id=entity_id,
+                viewed_at__gte=cutoff,
+            ).exists():
+                return
         ViewEvent.objects.create(
             viewer=viewer,
-            entity_type="job",
-            entity_id=job.id,
+            entity_type=entity_type,
+            entity_id=entity_id,
         )
     except Exception:
         # Non-blocking hook
         pass
+
+
+def record_job_view(job: Job, user):
+    """Records a view_events row on job detail page view (Decision #12 hook)."""
+    record_view_event("job", job.id, user)
 
 
 def toggle_saved_job(candidate_user, job: Job) -> dict:
