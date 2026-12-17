@@ -32,7 +32,7 @@ export default function RecruiterSubscriptionPage() {
   const [plans, setPlans] = useState([]);
   const [addons, setAddons] = useState([]);
   const [subData, setSubData] = useState(null);
-  const [_payments, setPayments] = useState([]);
+  const [payments, setPayments] = useState([]);
   const [invoices, setInvoices] = useState([]);
   const [paymentMethods, setPaymentMethods] = useState([]);
   const [billingForm, setBillingForm] = useState({
@@ -898,7 +898,7 @@ export default function RecruiterSubscriptionPage() {
                       );
                       return (
                         <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                          Total Refunded: {formatMoney(totalRefunded, completedRefunds[0].currency || curr)}
+                          Total Refunded: {formatMoney(totalRefunded, completedRefunds[0]?.currency || currency)}
                         </span>
                       );
                     })()}
