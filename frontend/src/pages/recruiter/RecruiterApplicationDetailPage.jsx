@@ -16,6 +16,7 @@ import {
   Loader2,
   Award,
   Star,
+  LayoutGrid,
 } from 'lucide-react';
 import RecruiterLayout from '../../layouts/RecruiterLayout';
 import applicationApi from '../../api/applicationApi';
@@ -179,16 +180,27 @@ export default function RecruiterApplicationDetailPage() {
     <RecruiterLayout>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
         {/* Breadcrumb Navigation */}
-        <div className="flex items-center gap-2 text-xs font-semibold text-[#71787e]">
-          <Link
-            to="/recruiter/applicants"
-            className="hover:text-[#0058be] transition-colors flex items-center gap-1"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Applicants Directory</span>
-          </Link>
-          <span>/</span>
-          <span className="text-[#191c1e] font-bold">{candidate.full_name}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#71787e]">
+          <div className="flex items-center gap-2">
+            <Link
+              to="/recruiter/applicants"
+              className="hover:text-[#0058be] transition-colors flex items-center gap-1"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Applicants Directory</span>
+            </Link>
+            <span>/</span>
+            <span className="text-[#191c1e] font-bold">{candidate.full_name}</span>
+          </div>
+          {job?.id && (
+            <Link
+              to={`/recruiter/jobs/${job.id}/pipeline`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#c1c7ce] bg-white hover:bg-[#f1f4f6] text-[#191c1e] text-xs font-bold transition-colors shadow-2xs"
+            >
+              <LayoutGrid className="w-3.5 h-3.5 text-[#0058be]" />
+              <span>View Pipeline / Kanban</span>
+            </Link>
+          )}
         </div>
 
         {/* Top Header Section (Figma Page 7) */}
