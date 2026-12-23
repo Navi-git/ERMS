@@ -1,0 +1,33 @@
+name: erms # isolates ERMS from your other Docker projects
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: erms-redis
+    restart: unless-stopped
+    command: [ "redis-server", "--save", "", "--appendonly", "no" ] # counters are short-lived: no disk persistence
+    ports:
+      - "127.0.0.1:${ERMS_REDIS_PORT:-6380}:6379" # localhost only; port overridable
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  backend:
+    build: .
+    container_name: erms-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      REDIS_URL: redis://redis:6379/0
+      DB_HOST: ${DOCKER_DB_HOST:-host.docker.internal}
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      redis:
+        condition: service_healthy

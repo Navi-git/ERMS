@@ -1,0 +1,45 @@
+from django.urls import path
+from .views import (
+    RecruiterBillingSettingsView,
+    RecruiterCancelSubscriptionView,
+    RecruiterChangePlanView,
+    RecruiterCheckoutPreviewView,
+    RecruiterCheckoutView,
+    RecruiterInvoiceListView,
+    RecruiterInvoicePdfView,
+    RecruiterMockConfirmPaymentView,
+    RecruiterPaymentDetailView,
+    RecruiterPaymentListView,
+    RecruiterPaymentMethodDetailView,
+    RecruiterPaymentMethodListCreateView,
+    RecruiterResumeSubscriptionView,
+    RecruiterSubscriptionAddOnView,
+    RecruiterSubscriptionView,
+)
+
+urlpatterns = [
+    path("subscription/", RecruiterSubscriptionView.as_view(), name="recruiter-subscription"),
+    path("subscription/checkout-preview/", RecruiterCheckoutPreviewView.as_view(), name="recruiter-checkout-preview"),
+    path("subscription/checkout/", RecruiterCheckoutView.as_view(), name="recruiter-checkout"),
+    path("subscription/change/", RecruiterChangePlanView.as_view(), name="recruiter-change-plan"),
+    path("subscription/cancel/", RecruiterCancelSubscriptionView.as_view(), name="recruiter-cancel-subscription"),
+    path("subscription/resume/", RecruiterResumeSubscriptionView.as_view(), name="recruiter-resume-subscription"),
+    path("subscription/addons/", RecruiterSubscriptionAddOnView.as_view(), name="recruiter-subscription-addons"),
+    path(
+        "subscription/addons/<int:sub_addon_id>/",
+        RecruiterSubscriptionAddOnView.as_view(),
+        name="recruiter-subscription-addon-detail",
+    ),
+    path("payments/", RecruiterPaymentListView.as_view(), name="recruiter-payments"),
+    path("payments/<int:payment_id>/", RecruiterPaymentDetailView.as_view(), name="recruiter-payment-detail"),
+    path(
+        "payments/<int:payment_id>/confirm/",
+        RecruiterMockConfirmPaymentView.as_view(),
+        name="recruiter-payment-confirm",
+    ),
+    path("invoices/", RecruiterInvoiceListView.as_view(), name="recruiter-invoices"),
+    path("invoices/<int:invoice_id>/pdf/", RecruiterInvoicePdfView.as_view(), name="recruiter-invoice-pdf"),
+    path("billing-settings/", RecruiterBillingSettingsView.as_view(), name="recruiter-billing-settings"),
+    path("payment-methods/", RecruiterPaymentMethodListCreateView.as_view(), name="recruiter-payment-methods"),
+    path("payment-methods/<int:pm_id>/", RecruiterPaymentMethodDetailView.as_view(), name="recruiter-payment-method-detail"),
+]
