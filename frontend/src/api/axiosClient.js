@@ -2,7 +2,7 @@ import axios from 'axios';
 import { store } from '../store';
 import { setCredentials, logout } from '../store/slices/authSlice';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
 
 const axiosClient = axios.create({
   baseURL: API_BASE_URL,

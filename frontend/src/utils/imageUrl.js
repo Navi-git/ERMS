@@ -16,7 +16,7 @@ export const resolvePhotoUrl = (url) => {
     return url;
   }
 
-  const rawBase = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
+  const rawBase = import.meta.env.VITE_API_URL || '/api/v1';
   const backendBase = rawBase.replace(/\/api\/v1\/?$/, '');
   const cleanPath = url.startsWith('/') ? url : `/${url}`;
   return `${backendBase}${cleanPath}`;
@@ -31,7 +31,7 @@ export const resolveMediaUrl = (url, token = null) => {
     !url.startsWith('https://') &&
     !url.startsWith('data:')
   ) {
-    const rawBase = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
+    const rawBase = import.meta.env.VITE_API_URL || '/api/v1';
     const backendBase = rawBase.replace(/\/api\/v1\/?$/, '');
     const cleanPath = url.startsWith('/') ? url : `/${url}`;
     fullUrl = `${backendBase}${cleanPath}`;
