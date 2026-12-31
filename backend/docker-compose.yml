@@ -31,3 +31,43 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+
+  celery-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: erms-celery-worker
+    restart: unless-stopped
+    init: true
+    env_file:
+      - .env
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      REDIS_URL: redis://redis:6379/0
+      DB_HOST: ${DOCKER_DB_HOST:-host.docker.internal}
+    volumes:
+      - .:/app
+    command: celery -A config worker -l info --concurrency=2
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  celery-beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: erms-celery-beat
+    restart: unless-stopped
+    init: true
+    env_file:
+      - .env
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      REDIS_URL: redis://redis:6379/0
+      DB_HOST: ${DOCKER_DB_HOST:-host.docker.internal}
+    volumes:
+      - .:/app
+    command: celery -A config beat -l info
+    depends_on:
+      redis:
+        condition: service_healthy

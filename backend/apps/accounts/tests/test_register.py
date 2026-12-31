@@ -150,7 +150,7 @@ class TestAtomicity:
         def boom(*args, **kwargs):
             raise OSError("smtp down")
 
-        monkeypatch.setattr(services, "send_mail", boom)
+        monkeypatch.setattr(services.send_email_task, "delay", boom)
         with pytest.raises(OSError):
             services.register_user(email="x@y.com", password=PASSWORD, role="recruiter", company_name="Acme")
         assert not User.objects.exists()

@@ -1,3 +1,5 @@
+from django.conf import settings
+from shared.tasks import send_email_task
 from datetime import timedelta
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
@@ -261,6 +263,18 @@ class OfferService:
                 source_id=offer.id,
                 extra=extra_data,
             )
+            if candidate_user.email:
+                offer_subject = f"Offer Extended: {job_title} at {app.job.company.name}"
+                offer_body = (
+                    f"Hello {candidate_user.full_name or 'there'},\n\n"
+                    f"Congratulations! {app.job.company.name} has extended an employment offer for {job_title}.\n"
+                    f"Reference: {offer.offer_reference}\n"
+                    f"Expires on:{offer.expiration_date}\n\n"
+                    "Please log in to your ERMS candidate portal to review and respond to the offer."
+                )
+                transaction.on_commit(
+                    lambda s=offer_subject, b=offer_body, e=candidate_user.email: send_email_task.delay(s,b, settings.DEFAULT_FROM_EMAIL, [e])
+                )
         except Exception:
             pass
 

@@ -4,6 +4,7 @@ import { useDispatch } from 'react-redux';
 import { Eye, EyeOff, ArrowRight, AlertCircle, CheckCircle, User, Building2 } from 'lucide-react';
 import authApi from '../api/authApi';
 import { setCredentials } from '../store/slices/authSlice';
+import { validateEmail } from '../utils/emailValidation';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -20,6 +21,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [emailError, setEmailError] = useState('');
   const [socialNotice, setSocialNotice] = useState('');
   const googleBtnRef = useRef(null);
 
@@ -33,6 +35,11 @@ export default function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage('');
+    const nextEmailError = validateEmail(email);
+    setEmailError(nextEmailError);
+    if (nextEmailError) {
+      return;
+    }
     setLoading(true);
 
     try {
@@ -51,6 +58,8 @@ export default function LoginPage() {
         const data = err.response.data;
         if (data.detail) {
           setErrorMessage(data.detail);
+        } else if (data.email) {
+          setEmailError(Array.isArray(data.email) ? data.email[0] : data.email);
         } else if (data.non_field_errors) {
           setErrorMessage(data.non_field_errors[0]);
         } else if (data.message) {
@@ -249,9 +258,19 @@ export default function LoginPage() {
                 required
                 placeholder={role === 'recruiter' ? 'recruiter@company.com' : 'name@company.com'}
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#c6c6cd] rounded-[4px] focus:outline-none focus:border-[#0058be] text-[#191c1e]"
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setEmail(val);
+                  setEmailError(val ? validateEmail(val) : '');
+                }}
+                onBlur={() => setEmailError(validateEmail(email))}
+                className={`w-full px-3.5 py-2.5 text-sm bg-white border rounded-[4px] focus:outline-none text-[#191c1e] ${
+                  emailError ? 'border-[#ba1a1a] focus:border-[#ba1a1a]' : 'border-[#c6c6cd] focus:border-[#0058be]'
+                }`}
               />
+              {emailError && (
+                <p className="mt-1 text-xs text-[#ba1a1a]">{emailError}</p>
+              )}
             </div>
 
             <div>

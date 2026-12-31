@@ -86,6 +86,9 @@ DATABASES = {
         "PASSWORD": os.environ.get("DB_PASSWORD", ""),
         "HOST": os.environ.get("DB_HOST", "localhost"),
         "PORT": os.environ.get("DB_PORT", "5432"),
+        "OPTIONS": {
+            "sslmode": os.environ.get("DB_SSLMODE", "prefer"),
+        },
     }
 }
 
@@ -118,7 +121,7 @@ TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
@@ -129,8 +132,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"  # bigint ids, as in the ER
 USE_S3 = os.environ.get("USE_S3", "False").lower() in ("true", "1", "t")
 
 if USE_S3:
-    AWS_ACCESS_KEY_ID = os.environ["AWS_ACCESS_KEY_ID"]
-    AWS_SECRET_ACCESS_KEY = os.environ["AWS_SECRET_ACCESS_KEY"]
+    AWS_ACCESS_KEY_ID = os.environ.get("AWS_ACCESS_KEY_ID") or None
+    AWS_SECRET_ACCESS_KEY = os.environ.get("AWS_SECRET_ACCESS_KEY") or None
     AWS_STORAGE_BUCKET_NAME = os.environ["AWS_STORAGE_BUCKET_NAME"]
     AWS_S3_REGION_NAME = os.environ.get("AWS_S3_REGION_NAME", "ap-south-1")
     AWS_S3_SIGNATURE_VERSION = "s3v4"
@@ -222,6 +225,30 @@ else:
             "BACKEND": "channels.layers.InMemoryChannelLayer",
         },
     }
+
+# Celery (uses existing Redis; runs synchronously in tests when REDIS_URL is empty)
+CELERY_BROKER_URL = REDIS_URL or "redis://127.0.0.1:6379/0"
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_TASK_ALWAYS_EAGER = not bool(REDIS_URL)
+CELERY_TASK_EAGER_PROPAGATES = True
+CELERY_IGNORE_RESULT = True  # keeps your 64MB Redis lean (no stored task results)
+
+
+from celery.schedules import crontab
+
+CELERY_BEAT_SCHEDULE = {
+    "subscription-lifecycle-hourly": {
+        "task": "apps.billing.tasks.run_subscription_lifecycle_task",
+        "schedule": crontab(minute=0),  # every hour
+    },
+    # Example: add interview reminders every 15 mins once implemented
+    # "interview-reminders": {
+    #     "task": "apps.interviews.tasks.send_upcoming_interview_reminders",
+    #     "schedule": crontab(minute="*/15"),
+    # },
+}
 
 # OTP rules (the code itself lives in otp_verifications; counters live in the cache/Redis)
 OTP_LENGTH = 6  # matches otp_verifications.otp_code varchar(6)

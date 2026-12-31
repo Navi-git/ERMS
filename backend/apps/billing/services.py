@@ -429,16 +429,16 @@ def complete_payment_and_activate(
     # Generate PDF & notify after commit
     save_invoice_pdf(invoice)
 
-    if company.admin_user_id:
+    if company.admin_user:
         transaction.on_commit(
             lambda: notification_service.notify(
-                user_id=company.admin_user_id,
+                user=company.admin_user,
                 notification_type=NotificationType.INVOICE_GENERATED,
                 title=f"Invoice {invoice.invoice_number} Generated",
                 message=f"Your payment for {plan.name} ({billing_period}) was successful.",
-                action_url="/recruiter/subscription",
-                reference_type="invoice",
-                reference_id=invoice.id,
+                redirect_url="/recruiter/subscription",
+                source_type="invoice",
+                source_id=invoice.id,
             )
         )
 
@@ -458,16 +458,16 @@ def fail_payment(*, payment_id: int, reason: str = "Payment failed or declined."
     payment.failure_reason = reason
     payment.save(update_fields=["status", "failure_reason"])
 
-    if payment.company.admin_user_id:
+    if payment.company.admin_user:
         transaction.on_commit(
             lambda: notification_service.notify(
-                user_id=payment.company.admin_user_id,
+                user=payment.company.admin_user,
                 notification_type=NotificationType.PAYMENT_FAILED,
                 title="Subscription Payment Failed",
                 message=f"Payment failed: {reason}",
-                action_url="/recruiter/subscription",
-                reference_type="payment",
-                reference_id=payment.id,
+                redirect_url="/recruiter/subscription",
+                source_type="payment",
+                source_id=payment.id,
             )
         )
     return payment
@@ -717,13 +717,13 @@ def process_subscription_lifecycle() -> dict:
     for sub in expiring_soon:
         if sub.company.admin_user_id:
             notification_service.notify(
-                user_id=sub.company.admin_user_id,
+                user=sub.company.admin_user,
                 notification_type=NotificationType.SUBSCRIPTION_EXPIRING,
                 title="Subscription Expiring Soon",
                 message=f"Your {sub.plan.name} plan expires on {sub.current_period_end_at.strftime('%b %d, %Y')}.",
-                action_url="/recruiter/subscription",
-                reference_type="subscription",
-                reference_id=sub.id,
+                redirect_url="/recruiter/subscription",
+                source_type="subscription",
+                source_id=sub.id,
             )
             stats["reminders_sent"] += 1
 

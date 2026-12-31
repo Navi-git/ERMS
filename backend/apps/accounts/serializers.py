@@ -15,11 +15,27 @@ from .models import User
 REGISTRABLE_ROLES = [Role.CANDIDATE.value, Role.RECRUITER.value]  # super_admin is never self-registered
 
 STRICT_EMAIL_RE = re.compile(
-    r"^[A-Za-z0-9](?:[A-Za-z0-9._+-]*[A-Za-z0-9])?@"
+    r"^[A-Za-z0-9](?:[A-Za-z0-9_+-]*[A-Za-z0-9])?@"
     r"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?"
     r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,}$"
 )
-FULL_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z\s'.-]*$")
+
+
+def _validate_strict_email(value: str) -> str:
+    if any(ch.isspace() for ch in value):
+        raise serializers.ValidationError("Email address must not contain spaces.")
+    cleaned = value.lower()
+    local_part = cleaned.split("@", 1)[0] if "@" in cleaned else cleaned
+    if "." in local_part:
+        raise serializers.ValidationError("Email username (before @) must not contain periods.")
+    if "'" in cleaned:
+        raise serializers.ValidationError("Email address must not contain apostrophes.")
+    if not STRICT_EMAIL_RE.match(cleaned):
+        raise serializers.ValidationError(
+            "Enter a valid email address (letters, numbers, '_', '+', '-' only before @; no spaces, periods, or apostrophes)."
+        )
+    return cleaned
+FULL_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z\s-]*$")
 COMPANY_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9\s&.,'()/-]*$")
 
 
@@ -44,15 +60,7 @@ class RegisterSerializer(serializers.Serializer):
     accept_terms = serializers.BooleanField()
 
     def validate_email(self, value):
-        if any(ch.isspace() for ch in value):
-            raise serializers.ValidationError("Email address must not contain spaces.")
-        cleaned = value.lower()
-        local_part = cleaned.split("@", 1)[0] if "@" in cleaned else ""
-        if ".." in local_part or not STRICT_EMAIL_RE.match(cleaned):
-            raise serializers.ValidationError(
-                "Enter a valid email address (letters, numbers, '.', '_', '+', '-' only; no spaces or special characters)."
-            )
-        return cleaned
+        return _validate_strict_email(value)
 
     def validate_password(self, value):
         if any(ch.isspace() for ch in value):
@@ -65,7 +73,7 @@ class RegisterSerializer(serializers.Serializer):
             raise serializers.ValidationError("Full name must be at least 2 characters.")
         if not FULL_NAME_RE.match(value):
             raise serializers.ValidationError(
-                "Full name can only contain letters, spaces, hyphens, apostrophes, and periods."
+                "Full name can only contain letters, spaces, and hyphens."
             )
         return value
 
@@ -113,8 +121,11 @@ class UserSummarySerializer(serializers.ModelSerializer):
 
 
 class LoginSerializer(serializers.Serializer):
-    email = serializers.EmailField(max_length=255)
+    email = serializers.CharField(max_length=255, trim_whitespace=False)
     password = serializers.CharField(max_length=128, trim_whitespace=False, write_only=True)
+
+    def validate_email(self, value):
+        return _validate_strict_email(value)
 
 
 class LogoutSerializer(serializers.Serializer):

@@ -31,6 +31,7 @@ from shared.exceptions.api import ApiError
 from . import google_auth
 from .models import AuthIdentity, OtpVerification, User, UserSecurity
 
+from shared.tasks import send_email_task
 
 def _incr(key, timeout):
     """Atomic-ish counter that works with both Redis and the local-memory cache."""
@@ -73,13 +74,14 @@ def issue_otp(*, email, purpose, user=None):
             subject, what = "Your ERMS password reset code", "password reset code"
         else:
             subject, what = "Your ERMS verification code", "verification code"
-        send_mail(
-            subject,
+
+        body = (
             f"Your ERMS {what} is {code}. It expires in "
-            f"{settings.OTP_EXPIRY_MINUTES} minutes. If you did not request it, ignore this email.",
-            settings.DEFAULT_FROM_EMAIL,
-            [email],
-            fail_silently=False,
+            f"{settings.OTP_EXPIRY_MINUTES} minutes. If you did not request it, ignore this email."
+        )
+        from_email = settings.DEFAULT_FROM_EMAIL
+        transaction.on_commit(
+            lambda s=subject, b=body, f=from_email, e=email: send_email_task.delay(s, b, f, [e])
         )
     return otp
 
@@ -341,16 +343,18 @@ def request_password_reset(*, email):
     reset_link = f"{frontend_url}/reset-password?uid={uid}&token={token}"
     timeout_minutes = getattr(settings, "PASSWORD_RESET_TIMEOUT", 900) // 60
 
-    send_mail(
-        "Reset your TalentBridge password",
+    body = (
         f"Hello {user.full_name or 'there'},\n\n"
         f"You requested to reset your password. Click the link below to set a new password:\n\n"
         f"{reset_link}\n\n"
         f"This link will expire in {timeout_minutes} minutes.\n"
-        "If you did not request this, you can safely ignore this email.\n",
+        "If you did not request this, you can safely ignore this email.\n"
+    )
+    send_email_task.delay(
+        "Reset your TalentBridge password",
+        body,
         settings.DEFAULT_FROM_EMAIL,
         [email],
-        fail_silently=False,
     )
 
 
