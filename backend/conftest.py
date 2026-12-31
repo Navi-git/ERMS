@@ -1,16 +1,23 @@
 import pytest
+from django.db import transaction
 from rest_framework.test import APIClient
+
+from config.celery import app as celery_app
 
 
 @pytest.fixture(autouse=True)
-def _isolated_cache(settings, tmp_path):
-    """Tests never touch Redis or S3: use local-memory cache and temp filesystem storage."""
+def _isolated_cache(settings, tmp_path, monkeypatch):
+    """Tests never touch Redis or S3: use local-memory cache, eager Celery, and temp filesystem storage."""
     settings.CACHES = {
         "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "erms-tests"}
     }
     settings.CHANNEL_LAYERS = {
         "default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}
     }
+    settings.CELERY_TASK_ALWAYS_EAGER = True
+    settings.CELERY_TASK_EAGER_PROPAGATES = True
+    celery_app.conf.update(task_always_eager=True, task_eager_propagates=True)
+    monkeypatch.setattr(transaction, "on_commit", lambda func, using=None, robust=False: func())
     media_dir = tmp_path / "media"
     private_dir = tmp_path / "private"
     media_dir.mkdir(parents=True, exist_ok=True)

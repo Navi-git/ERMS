@@ -715,12 +715,17 @@ class InterviewService:
 
                 subject_prefix = "[Updated] " if is_update else ("[Cancelled] " if is_cancel else "")
                 subject = f"{subject_prefix}Interview: {summary}"
-                msg = EmailMultiAlternatives(subject, description, None, [email])
-                msg.attach(
-                    f"invite-{interview.id}.ics",
-                    ics_content,
-                    "text/calendar; method=REQUEST; charset=UTF-8",
+                attachments = [
+                    (
+                        f"invite-{interview.id}.ics",
+                        ics_content,
+                        "text/calendar; method=REQUEST; charset=UTF-8",
+                    )
+                ]
+                transaction.on_commit(
+                    lambda s=subject, d=description, e=email, a=attachments: send_email_task.delay(
+                        s, d, None, [e], attachments=a
+                    )
                 )
-                msg.send(fail_silently=True)
             except Exception:
                 pass

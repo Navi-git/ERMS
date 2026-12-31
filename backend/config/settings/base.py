@@ -118,7 +118,7 @@ TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
@@ -222,6 +222,30 @@ else:
             "BACKEND": "channels.layers.InMemoryChannelLayer",
         },
     }
+
+# Celery (uses existing Redis; runs synchronously in tests when REDIS_URL is empty)
+CELERY_BROKER_URL = REDIS_URL or "redis://127.0.0.1:6379/0"
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_TASK_ALWAYS_EAGER = not bool(REDIS_URL)
+CELERY_TASK_EAGER_PROPAGATES = True
+CELERY_IGNORE_RESULT = True  # keeps your 64MB Redis lean (no stored task results)
+
+
+from celery.schedules import crontab
+
+CELERY_BEAT_SCHEDULE = {
+    "subscription-lifecycle-hourly": {
+        "task": "apps.billing.tasks.run_subscription_lifecycle_task",
+        "schedule": crontab(minute=0),  # every hour
+    },
+    # Example: add interview reminders every 15 mins once implemented
+    # "interview-reminders": {
+    #     "task": "apps.interviews.tasks.send_upcoming_interview_reminders",
+    #     "schedule": crontab(minute="*/15"),
+    # },
+}
 
 # OTP rules (the code itself lives in otp_verifications; counters live in the cache/Redis)
 OTP_LENGTH = 6  # matches otp_verifications.otp_code varchar(6)

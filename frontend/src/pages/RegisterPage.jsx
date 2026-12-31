@@ -4,6 +4,7 @@ import { useDispatch } from 'react-redux';
 import { Eye, EyeOff, Building2, User, ArrowRight, AlertCircle, CheckCircle2 } from 'lucide-react';
 import authApi from '../api/authApi';
 import { setCredentials } from '../store/slices/authSlice';
+import { validateEmail } from '../utils/emailValidation';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -28,9 +29,7 @@ export default function RegisterPage() {
   const [socialNotice, setSocialNotice] = useState('');
   const googleBtnRef = useRef(null);
 
-  const STRICT_EMAIL_RE =
-    /^[A-Za-z0-9](?:[A-Za-z0-9._+-]*[A-Za-z0-9])?@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,}$/;
-  const FULL_NAME_RE = /^[A-Za-z][A-Za-z\s'.-]*$/;
+  const FULL_NAME_RE = /^[A-Za-z][A-Za-z\s-]*$/;
   const COMPANY_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9\s&.,'()/-]*$/;
 
   const validateField = (name, value) => {
@@ -40,7 +39,7 @@ export default function RegisterPage() {
       if (/ {2,}|[\t\n\r]/.test(value)) return 'Full name must not contain consecutive spaces.';
       if (value.length < 2) return 'Full name must be at least 2 characters.';
       if (!FULL_NAME_RE.test(value)) {
-        return 'Full name can only contain letters, spaces, hyphens, apostrophes, and periods.';
+        return 'Full name can only contain letters, spaces, and hyphens.';
       }
       return '';
     }
@@ -55,13 +54,7 @@ export default function RegisterPage() {
       return '';
     }
     if (name === 'email') {
-      if (!value) return 'Email address is required.';
-      if (/\s/.test(value)) return 'Email address must not contain spaces.';
-      const localPart = value.includes('@') ? value.split('@')[0] : '';
-      if (localPart.includes('..') || !STRICT_EMAIL_RE.test(value)) {
-        return "Enter a valid email (letters, numbers, '.', '_', '+', '-' only; no spaces or special characters).";
-      }
-      return '';
+      return validateEmail(value);
     }
     if (name === 'password') {
       if (!value) return 'Password is required.';
