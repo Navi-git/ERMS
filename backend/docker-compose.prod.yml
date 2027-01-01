@@ -17,10 +17,12 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+    mem_limit: 96m
     networks:
       - erms-network
 
   backend:
+    image: ghcr.io/navi-git/erms-backend:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: Dockerfile
@@ -50,10 +52,12 @@ services:
       timeout: 10s
       retries: 3
       start_period: 60s
+    mem_limit: 300m
     networks:
       - erms-network
 
   nginx:
+    image: ghcr.io/navi-git/erms-frontend:${IMAGE_TAG:-latest}
     build:
       context: ../frontend
       dockerfile: Dockerfile
@@ -70,9 +74,11 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+    mem_limit: 64m
     networks:
       - erms-network
   celery-worker:
+    image: ghcr.io/navi-git/erms-backend:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: Dockerfile
@@ -84,14 +90,16 @@ services:
       DJANGO_SETTINGS_MODULE: config.settings.prod
       REDIS_URL: redis://redis:6379/0
       DB_SSLMODE: require
-    command: celery -A config worker -l info --concurrency=2
+    command: celery -A config worker -l info --concurrency=1
     depends_on:
       redis:
         condition: service_healthy
+    mem_limit: 220m
     networks:
       - erms-network
 
   celery-beat:
+    image: ghcr.io/navi-git/erms-backend:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: Dockerfile
@@ -107,6 +115,7 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+    mem_limit: 150m
     networks:
       - erms-network
 
