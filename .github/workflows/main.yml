@@ -1,5 +1,5 @@
 
-name: ERMS CI Pipeline
+name: ERMS CI/CD Pipeline
 
 on:
   push:
@@ -157,3 +157,77 @@ jobs:
           labels: ${{ steps.meta-frontend.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max,scope=frontend
+
+  deploy-ec2:
+    name: Deploy to AWS EC2
+    runs-on: ubuntu-latest
+    needs: [publish-ghcr]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    concurrency:
+      group: production-ec2-deploy
+      cancel-in-progress: false
+
+    env:
+      IMAGE_TAG: ${{ github.sha }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure SSH key
+        env:
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/ec2_key.pem
+          chmod 600 ~/.ssh/ec2_key.pem
+          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+
+      - name: Sync docker-compose.prod.yml to EC2
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+        run: |
+          scp -i ~/.ssh/ec2_key.pem backend/docker-compose.prod.yml "${EC2_USER}@${EC2_HOST}:~/erms/docker-compose.prod.yml"
+
+      - name: Pull images, migrate, and restart stack on EC2
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+        run: |
+          ssh -i ~/.ssh/ec2_key.pem "${EC2_USER}@${EC2_HOST}" "IMAGE_TAG='${IMAGE_TAG}' bash -s" <<'EOF'
+            set -euo pipefail
+            cd ~/erms
+
+            # Prevent overlapping deployments on the host
+            exec 9>/tmp/erms-deploy.lock
+            if ! flock -n 9; then
+              echo "Another deployment is already in progress."
+              exit 1
+            fi
+
+            export IMAGE_TAG
+            docker compose -f docker-compose.prod.yml pull
+            docker compose -f docker-compose.prod.yml up -d --no-build
+            docker compose -f docker-compose.prod.yml exec -T backend python manage.py migrate --noinput
+
+            # Health verification (wait up to 60s)
+            for i in $(seq 1 12); do
+              if curl -fsS http://127.0.0.1/api/v1/health/ >/dev/null; then
+                echo "Health check passed!"
+                docker image prune -f >/dev/null 2>&1 || true
+                exit 0
+              fi
+              echo "Waiting for health check ($i/12)..."
+              sleep 5
+            done
+
+            echo "Health check failed! Recent logs:"
+            docker compose -f docker-compose.prod.yml logs --tail=50 backend nginx
+            exit 1
+          EOF
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f ~/.ssh/ec2_key.pem
